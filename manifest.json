@@ -1,14 +1,14 @@
 {
-  "name": "Entretenimento da família",
-  "short_name": "Família",
+  "name": "Entretenimento",
+  "short_name": "Entretenimento",
   "description": "Registro de filmes, jogos e passeios da família",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef3f1",
-  "theme_color": "#0d5c56",
+  "background_color": "#f3f5f8",
+  "theme_color": "#1d3557",
   "share_target": {"action": "./", "method": "GET", "params": {"title": "title", "text": "text", "url": "url"}},
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
