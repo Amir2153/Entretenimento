@@ -9,6 +9,7 @@ function sSet(){return{t:'Configurações',b:`<div class="list" style="margin-bo
  ${navr('sub','Tipos de atividade',pl(types().length,'tipo','tipos'),'types')}
  ${navr('sub','Limites de videogame',S.set.limPessoa||S.set.limFamilia||Object.values(S.set.limPor).some(Boolean)?'Definidos':'Sem limite','limits')}
  ${navr('sub','Pesquisa de filmes',S.set.tmdb?'TMDB':'Wikidata','tmdb')}
+ ${navr('dups','Filmes e jogos repetidos',dupN()?pl(dupN(),'caso para resolver','casos para resolver'):'Nenhum','')}
  <button class="row" ${a('capas')}><span class="g"><b>Baixar as capas</b><span class="mut sm" id="capn">${capaTxt()}</span></span></button></div>
  <div class="f"><div class="lb">Dias de jogos na família</div><div class="chips">${DS.map((d,i)=>chip(S.set.diasJogo.includes(i),'gday',i,cap(d))).join('')}</div></div>
  <div class="f"><div class="lb">A semana começa</div><div class="chips">${chip(S.set.inicioSemana===0,'wst',0,'No domingo')}${chip(S.set.inicioSemana===1,'wst',1,'Na segunda')}</div></div>
@@ -53,7 +54,7 @@ const steps={
  fmin:d=>{const f=F(fid);f.min=f.min?Math.max(0,f.min+d*5):d>0?90:0;save();redraw()},
  gmin:d=>{const g=G(gid);g.min=g.min?Math.max(0,g.min+d*5):d>0?30:0;save();redraw()},
  limP:d=>{S.set.limPessoa=lim30(S.set.limPessoa,d);save();redraw()},limF:d=>{S.set.limFamilia=lim30(S.set.limFamilia,d);save();redraw()}};
-const A={...syA,...pkA,...jgA,
+const A={...syA,...pkA,...jgA,...dupA,
  dtype:v=>{D.type=v;redraw()},editfam:()=>{famLog=true;open_(sPeople)},voltalog:()=>{famLog=false;D.people=D.people.filter(p=>p==='visit'||people().some(x=>x.id===p)||S.logs.some(l=>l.id===D.id));open_(sLog)},
  step:v=>{const i=v.lastIndexOf(':'),k=v.slice(0,i),d=+v.slice(i+1);if(k.startsWith('lim_')){const p=k.slice(4);S.set.limPor[p]=lim30(limOf(p),d);save();redraw()}else steps[k](d)},
  tab:go,close:()=>close_(),
@@ -95,7 +96,7 @@ const A={...syA,...pkA,...jgA,
  csvgo:()=>{snap();const it=I.items;if(I.kind==='jogo'){const[n]=addGames(it);save();return close_(()=>toast(`${pl(n,'jogo importado','jogos importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`,true))}
   if(I.prog)return;I.prog='Importando…';redraw();const my=I;importarFilmes(it,I.cat).then(R=>{if(!R)return;const{n,falta,er}=R;if(I!==my||!sheet)return;I=null;if(falta.length){NF={falta,er,cat:my.cat};return open_(sFalta)}
   close_(()=>{toast(n?`${pl(n,'filme importado','filmes importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`:`Os ${it.length} filmes já estavam na lista. Completei as capas e os dados que faltavam.`,true);if(S.films.some(semDados)){V.films='lib';V.cat='';if(tab==='films')render()}})})},
- st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
+ st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;if(v==='pers'&&!V.de){V.ate=today();V.de=addD(V.ate,-29)}V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
  hty:v=>{V.hist=v;V.hn=40;render()},more:()=>{V.hn+=60;render()},hist:()=>{V.st='hist';go('stats')},
  settings:()=>{famLog=false;open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
  gday:v=>{v=+v;const d=S.set.diasJogo;S.set.diasJogo=d.includes(v)?d.filter(x=>x!==v):[...d,v];save();redraw()},wst:v=>{S.set.inicioSemana=+v;save();redraw()},tema:v=>{S.set.tema=v;save();render();redraw()},
@@ -125,9 +126,11 @@ const IN={
  wn:v=>W.names=v,lq:v=>{V.q=v;$('#lib').innerHTML=libList()},dtitle:v=>D.title=v,ddate:v=>{if(v){D.date=v>today()?today():v;redraw()}},
  fq:v=>{Q.q=v;runFind()},gname:v=>{const g=G(gid);if(v.trim()){g.name=v.trim();delete g.np;S.logs.forEach(l=>{if(l.gameId===g.id)l.title=g.name});save()}},gtxt:v=>gtxt=v,
  pn:(v,e)=>{if(v.trim()){S.people.find(p=>p.id===e.dataset.id).name=v.trim();save()}},en:v=>E.o.name=v,tmdb:v=>S.set.tmdb=v,dbu:v=>ne=v,vq:v=>{vq=v;$('#vr').innerHTML=resVers()},pt:(v,e)=>{const r=D.res?.find(r=>r.p===e.dataset.k);if(!r)return;r.n=v===''?null:Math.round(+v)||0;const L=lugares(D);$('.podio').outerHTML=podio(L,1);document.querySelectorAll('.pts label>span').forEach((s,i)=>s.textContent=L[i].l+'º')},gf:(v,e)=>{const g=G(gid),k=e.dataset.k;v=v.trim();if(k==='name'){if(!v)return;IN.gname(v)}else if(k==='ver'){if(v)g.ver=v;else delete g.ver}else{const n=Math.round(+v)||0;if(n>0)g[k]=n;else delete g[k]}save()},lfq:v=>{LF.q=v;LF.n=40;drawL()},lf:(v,e)=>{LF[e.dataset.k]=v;LF.n=40;e.classList.toggle('on',!!v&&v!=='nome');drawL()},mn:(v,e)=>poeMin(e.dataset.k,Math.max(0,Math.min(6000,Math.round(+v)||0)))};
+const DEP=/^(ddate|lf|pde|pate)$/; // campos que só valem depois de escolhidos
+const poeP=k=>v=>{if(!v||v<'2000')return;V[k]=v>today()?today():v;V.sel=null;$('#stb').innerHTML=stBody()};IN.pde=poeP('de');IN.pate=poeP('ate');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)A[b.dataset.a]?.(b.dataset.v??'');return}if(e.target.id==='ov')close_()});
-document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&k!=='ddate'&&k!=='lf')IN[k](e.target.value,e.target)});
-document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(k==='ddate'||k==='lf')IN[k](e.target.value,e.target)});
+document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&!DEP.test(k))IN[k](e.target.value,e.target)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(DEP.test(k||''))IN[k](e.target.value,e.target)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}});
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});

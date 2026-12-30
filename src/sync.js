@@ -73,8 +73,8 @@ const linkUrl=()=>location.origin+location.pathname+'#familia='+b64(LK.u+' '+LK.
 function readLink(h){const m=String(h).match(/#familia=([\w-]+)/);if(!m)return null;try{const[u,k]=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')).split(' ');return dbUrl(u)===u&&/^[a-z0-9]{24,64}$/.test(k)?{u,k}:null}catch(e){return null}}
 // junta o que já existia neste aparelho com o que está no banco, sem repetir pessoa, filme ou jogo de mesmo nome
 function juntar(R,L){const map={people:{},types:{},cats:{},films:{},games:{}},nm=x=>norm(x.name);
- for(const c of['people','types','cats','games'])for(const x of L[c]){const y=R[c].find(y=>y.id===x.id)||R[c].find(y=>nm(y)===nm(x));if(y)map[c][x.id]=y.id;else if(c==='people'||c==='games'||L.logs.some(l=>l.type===x.id)||L.films.some(f=>f.cat===x.id)){R[c].push(x);map[c][x.id]=x.id}}
- for(const x of L.films){const y=R.films.find(y=>y.id===x.id||same(y,x));if(y){map.films[x.id]=y.id;if(!y.poster&&x.poster)y.poster=x.poster;if(C2(L,x.cat)==='visto'&&C2(R,y.cat)!=='visto')y.cat=R.cats.find(c=>c.kind==='visto').id}else{R.films.push({...x,cat:map.cats[x.cat]||x.cat});map.films[x.id]=x.id}}
+ for(const c of['people','types','cats','games'])for(const x of L[c]){const y=R[c].find(y=>y.id===x.id||y.ids?.includes(x.id))||R[c].find(y=>nm(y)===nm(x));if(y)map[c][x.id]=y.id;else if(c==='people'||c==='games'||L.logs.some(l=>l.type===x.id)||L.films.some(f=>f.cat===x.id)){R[c].push(x);map[c][x.id]=x.id}}
+ for(const x of L.films){const y=R.films.find(y=>y.id===x.id||y.ids?.includes(x.id))||R.films.find(y=>same(y,x));if(y){map.films[x.id]=y.id;if(!y.poster&&x.poster)y.poster=x.poster;if(C2(L,x.cat)==='visto'&&C2(R,y.cat)!=='visto')y.cat=R.cats.find(c=>c.kind==='visto').id}else{R.films.push({...x,cat:map.cats[x.cat]||x.cat});map.films[x.id]=x.id}}
  for(const l of L.logs)if(!R.logs.some(y=>y.id===l.id))R.logs.push({...l,type:map.types[l.type]||l.type,people:l.people.map(p=>map.people[p]||p),...(l.filmId?{filmId:map.films[l.filmId]||l.filmId}:{}),...(l.gameId?{gameId:map.games[l.gameId]||l.gameId}:{})});
  return sane(R)}
 const C2=(st,id)=>st.cats.find(c=>c.id===id)?.kind;

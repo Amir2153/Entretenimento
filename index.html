@@ -231,6 +231,15 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
 #sheet.full{height:94dvh}
 #sb .kpi .big{font-size:21px}#sb .kpi>div{padding:12px}
 
+/* 1.5 */
+.dg{margin-bottom:14px}.dg h3+p{margin-top:2px}
+.di{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin:12px 0 14px}
+.di>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.di b{font-weight:650;line-height:1.25}
+.di .po{width:88px;height:132px;border-radius:8px;margin-bottom:4px}.di .del{color:var(--bad)}.di span.mut+.link{margin-top:auto}
+.un{display:flex;gap:12px;align-items:center}
+.seg.pr{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.seg.pr button{padding:0 6px}
+.datas{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.datas label{font-weight:650;font-size:13px;min-width:0}.datas input{margin-top:4px;padding:8px 10px}
+
 /* computador */
 @media(min-width:960px){
  body{font-size:15.5px}
@@ -256,6 +265,7 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
  #sheet.full{height:88vh;max-width:720px}.kpi>button{padding:18px 20px}.kpi>button:hover{background:var(--soft)}
  .kpi{grid-template-columns:repeat(4,1fr);margin-bottom:20px}.kpi>div{padding:18px 20px}.big{font-size:30px}
  .cols{height:210px}
+ .seg.pr{display:inline-flex;width:auto}.seg.pr button{padding:0 16px}.datas{width:auto;grid-template-columns:170px 170px}
  .find{max-width:640px;margin-bottom:18px}
  .tabs,.scroll{margin-left:0;margin-right:0;padding-left:0;padding-right:0}.scroll{flex-wrap:wrap}
  .pg{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:22px 18px}.pg button:hover .po{outline:3px solid var(--mark);outline-offset:2px}
@@ -276,7 +286,7 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
 <div id="toast"></div>
 <noscript>Este app precisa de JavaScript.</noscript>
 <script>'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.4';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.5';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -326,6 +336,10 @@ function sane(o){ // aceita só um backup com o formato esperado
  for(const k of['fila','visto'])if(!r.cats.some(c=>c.kind===k))r.cats.push({...b.cats.find(c=>c.kind===k),id:uid()});
  const ok=new Set(r.cats.map(c=>c.id));r.films.forEach((f,i)=>{if(!ok.has(f.cat))f.cat=r.cats[0].id;if(typeof f.pos!=='number')f.pos=i;f.min=+f.min||0;f.genres=Array.isArray(f.genres)?f.genres:[]});
  r.games.forEach((g,i)=>{if(typeof g.pos!=='number')g.pos=i;g.min=+g.min||0});
+ // registro que ainda aponta para um filme ou jogo já unificado (veio de outro aparelho): religa ao que ficou
+ for(const[c,k]of[['films','filmId'],['games','gameId']]){const viv=new Set(r[c].map(x=>x.id)),m=new Map();for(const x of r[c])if(Array.isArray(x.ids))for(const i of x.ids)if(!viv.has(i))m.set(i,x);
+  if(!m.size)continue;for(const l of r.logs){const x=m.get(l[k]);if(x){l[k]=x.id;l.title=x.title??x.name}}
+  if(c==='games')for(const d in r.plan)if(m.has(r.plan[d]))r.plan[d]=m.get(r.plan[d]).id}
  return r}
 let S=seed(),loadErr=false;
 function load(){try{const t=localStorage.getItem(KEY);if(t){const s=sane(JSON.parse(t));if(s)S=s;else loadErr=true}}catch(e){loadErr=true}}
@@ -511,8 +525,8 @@ const linkUrl=()=>location.origin+location.pathname+'#familia='+b64(LK.u+' '+LK.
 function readLink(h){const m=String(h).match(/#familia=([\w-]+)/);if(!m)return null;try{const[u,k]=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')).split(' ');return dbUrl(u)===u&&/^[a-z0-9]{24,64}$/.test(k)?{u,k}:null}catch(e){return null}}
 // junta o que já existia neste aparelho com o que está no banco, sem repetir pessoa, filme ou jogo de mesmo nome
 function juntar(R,L){const map={people:{},types:{},cats:{},films:{},games:{}},nm=x=>norm(x.name);
- for(const c of['people','types','cats','games'])for(const x of L[c]){const y=R[c].find(y=>y.id===x.id)||R[c].find(y=>nm(y)===nm(x));if(y)map[c][x.id]=y.id;else if(c==='people'||c==='games'||L.logs.some(l=>l.type===x.id)||L.films.some(f=>f.cat===x.id)){R[c].push(x);map[c][x.id]=x.id}}
- for(const x of L.films){const y=R.films.find(y=>y.id===x.id||same(y,x));if(y){map.films[x.id]=y.id;if(!y.poster&&x.poster)y.poster=x.poster;if(C2(L,x.cat)==='visto'&&C2(R,y.cat)!=='visto')y.cat=R.cats.find(c=>c.kind==='visto').id}else{R.films.push({...x,cat:map.cats[x.cat]||x.cat});map.films[x.id]=x.id}}
+ for(const c of['people','types','cats','games'])for(const x of L[c]){const y=R[c].find(y=>y.id===x.id||y.ids?.includes(x.id))||R[c].find(y=>nm(y)===nm(x));if(y)map[c][x.id]=y.id;else if(c==='people'||c==='games'||L.logs.some(l=>l.type===x.id)||L.films.some(f=>f.cat===x.id)){R[c].push(x);map[c][x.id]=x.id}}
+ for(const x of L.films){const y=R.films.find(y=>y.id===x.id||y.ids?.includes(x.id))||R.films.find(y=>same(y,x));if(y){map.films[x.id]=y.id;if(!y.poster&&x.poster)y.poster=x.poster;if(C2(L,x.cat)==='visto'&&C2(R,y.cat)!=='visto')y.cat=R.cats.find(c=>c.kind==='visto').id}else{R.films.push({...x,cat:map.cats[x.cat]||x.cat});map.films[x.id]=x.id}}
  for(const l of L.logs)if(!R.logs.some(y=>y.id===l.id))R.logs.push({...l,type:map.types[l.type]||l.type,people:l.people.map(p=>map.people[p]||p),...(l.filmId?{filmId:map.films[l.filmId]||l.filmId}:{}),...(l.gameId?{gameId:map.games[l.gameId]||l.gameId}:{})});
  return sane(R)}
 const C2=(st,id)=>st.cats.find(c=>c.id===id)?.kind;
@@ -791,7 +805,7 @@ const step=(k,v,lab,ed)=>`<div class="step"><button ${a('step',k+':-1')} aria-la
 
 /* ---------- navegação (o botão voltar do Android fecha a janela aberta) ---------- */
 let tab='home',sheet=null,after=null;
-let V={films:'fila',cat:'',q:'',st:'geral',per:'semana',off:0,hist:'',hn:40,sel:null};
+let V={films:'fila',cat:'',q:'',st:'geral',per:'semana',off:0,de:'',ate:'',hist:'',hn:40,sel:null};
 function go(t){if(t===tab){scrollTo(0,0);return}
  if(t==='home')history.back();
  else{history[tab==='home'?'pushState':'replaceState']({tab:t},'');show(t)}}
@@ -845,6 +859,7 @@ function vHome(){
  const gp=gamePlan(1)[0],fp=filmPlan(),n=S.set.porSemana,done=fp[0].done.length,nx=fp[0].films[0],lr=limRows(videoWeek());
  const rec=[...S.logs].sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0)).slice(0,5);
  return head(cap(DIAS[new Date().getDay()])+', '+fd(today()))
+ +dupNote('')
  +(needBackup()?`<div class="note"><span>${S.set.ultBackup?'Último backup: '+fd(S.set.ultBackup):'Você ainda não fez backup'}.</span><button ${a('backup')}>Fazer backup</button></div>`:'')
  +`<div class="tks">${nx?filmTicket(nx,`Filme da semana · ${done} de ${n}`):queue().length?noTicket(`Meta da semana cumprida: ${pl(done,'filme','filmes')} em casa.`):noTicket('A fila de filmes está vazia.',`<button class="btn" ${a('addfilm')}>Pesquisar um filme</button>`)}${gp?gameTicket(gp):S.set.diasJogo.length?noTicket('Cadastre os jogos para planejar o dia de jogos.',`<button class="btn" ${a('addgame')}>Adicionar jogos</button>`):''}</div>`
  +`<div class="grid g2"><div class="grid">${homeSug()}${lr.length?box('Videogame na semana',bars(lr,limFmt,1)):''}</div>
@@ -852,7 +867,7 @@ function vHome(){
 
 const filmRow=(f,first)=>`<div class="row"><button class="g" style="display:flex;gap:12px;align-items:center" ${a('film',f.id)}>${poster(f)}<span class="g"><b class="cl">${esc(f.title)}</b><span class="mut sm cl">${filmMeta(f)}</span></span></button>${first?'':`<button class="ib" ${a('fup',f.id)} aria-label="Subir ${esc(f.title)} na fila" style="color:var(--mut)">${svg('up')}</button>`}<button class="ib bd" ${a('watched',f.id)} aria-label="Assistimos ${esc(f.title)}">${svg('check')}</button></div>`;
 function vFilms(){
- let h=head('Filmes')+`<div class="find"><button class="fk" ${a('addfilm')}>${svg('find')}Pesquisar filme</button><button class="btn" ${a('csv','filme')} aria-label="Importar lista CSV">Importar</button></div>`+tabs('fseg',V.films,[['fila','Fila'],['sug','Sugestões'],['lib','Todos']]);
+ let h=head('Filmes')+dupNote('filme')+`<div class="find"><button class="fk" ${a('addfilm')}>${svg('find')}Pesquisar filme</button><button class="btn" ${a('csv','filme')} aria-label="Importar lista CSV">Importar</button></div>`+tabs('fseg',V.films,[['fila','Fila'],['sug','Sugestões'],['lib','Todos']]);
  if(V.films==='sug')return h+vSug();
  if(V.films==='fila'){
   const P=filmPlan(),q=queue();
@@ -867,18 +882,21 @@ function libList(){const q=norm(V.q),L=S.films.filter(f=>(!V.cat||f.cat===V.cat)
 
 function vGames(){
  const P=gamePlan(8),act=rot(),off=S.games.filter(g=>g.off),cnt=g=>S.logs.filter(l=>l.gameId===g.id).length;
- return head('Jogos')+`<div class="find"><button class="fk" ${a('addgame')}>${svg('find')}Pesquisar jogo</button><button class="btn" ${a('csv','jogo')} aria-label="Importar lista CSV">Importar</button></div>`
+ return head('Jogos')+dupNote('jogo')+`<div class="find"><button class="fk" ${a('addgame')}>${svg('find')}Pesquisar jogo</button><button class="btn" ${a('csv','jogo')} aria-label="Importar lista CSV">Importar</button></div>`
  +(S.games.some(faltaG)?`<div class="note"><span>${pl(S.games.filter(faltaG).length,'jogo está','jogos estão')} com dados incompletos.</span><button ${a('completar')}>${enrG?'Buscando…':'Buscar dados'}</button></div>`:'')+(!S.games.length?empty('Adicione os jogos que vocês têm. O app alterna entre todos, começando pelo que está há mais tempo sem ser jogado.'):
  `<div class="grid g2"><div class="grid">${P.length?`<div>${gameTicket(P[0])}</div>${P.length>1?box('Próximos dias de jogos',P.slice(1).map(p=>`<button class="row" ${a('swap',p.date)}>${gpo(p.g)}<span class="g"><b>${esc(p.g.name)}</b><span class="mut sm">${esc(DIAS[dt(p.date).getDay()])}, ${fd(p.date)}${p.fixed?' · escolhido por você':''}</span></span><span class="link">Trocar</span></button>`).join(''),'','fl'):''}`:empty(act.length?'Escolha o dia de jogos em Configurações para ver o rodízio.':'Nenhum jogo no rodízio.')}</div>
  ${box('Todos os jogos',[...act,...off].map(g=>`<button class="row" ${a('game',g.id)} ${g.off?'style="opacity:.6"':''}>${gpo(g)}<span class="g"><b>${esc(g.name)}</b><span class="mut sm">${g.off?'fora do rodízio':lastPlay(g)?`${pl(cnt(g),'partida','partidas')} · última ${fd(lastPlay(g))}`:'ainda não jogado'}</span></span>${svg0('next')}</button>`).join(''),`<span class="mut sm">${act.length} no rodízio</span>`,'fl')}</div>`)}
 
 /* ---------- painéis ---------- */
 function range(){const p=V.per,o=V.off,n=new Date();
+ if(p==='dia'){const d=addD(today(),o);return[d,addD(d,1),cap(quando(d))]}
+ if(p==='pers'){const[x,y]=[V.de,V.ate].sort();return[x,addD(y,1),x===y?fd(x):`${fd(x)} a ${fd(y)}`]}
  if(p==='semana'){const s=addD(wkStart(today()),7*o);return[s,addD(s,7),o===0?'Esta semana':`${fd(s)} a ${fd(addD(s,6))}`]}
  if(p==='mes'){const d=new Date(n.getFullYear(),n.getMonth()+o,1),e=new Date(n.getFullYear(),n.getMonth()+o+1,1);return[iso(d),iso(e),cap(d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))]}
  if(p==='ano'){const y=n.getFullYear()+o;return[`${y}-01-01`,`${y+1}-01-01`,''+y]}
  const f=S.logs.reduce((m,l)=>l.date<m?l.date:m,today());return[f,addD(S.logs.reduce((m,l)=>l.date>m?l.date:m,today()),1),'Desde '+fd(f)]}
-function buckets(A,B){const p=V.per,o=[];
+function buckets(A,B){let p=V.per;const o=[];
+ if(p==='pers'){const n=Math.round((dt(B)-dt(A))/864e5);if(n<=14){for(let d=A;d<B;d=addD(d,1))o.push([''+dt(d).getDate(),d,addD(d,1),cap(DIAS[dt(d).getDay()])+', '+fd(d)]);return o}if(n<=92)p='mes'}
  if(p==='semana')for(let d=A;d<B;d=addD(d,1))o.push([DS[dt(d).getDay()],d,addD(d,1),cap(DIAS[dt(d).getDay()])+', '+fd(d)]);
  else if(p==='mes')for(let d=wkStart(A);d<B;d=addD(d,7)){const s=d<A?A:d,e=addD(d,7)>B?B:addD(d,7);o.push([''+dt(s).getDate(),s,e,`${fd(s)} a ${fd(addD(e,-1))}`])}
  else{const a0=dt(A),b0=dt(addD(B,-1)),nM=(b0.getFullYear()-a0.getFullYear())*12+b0.getMonth()-a0.getMonth()+1;
@@ -886,7 +904,7 @@ function buckets(A,B){const p=V.per,o=[];
   else for(let y=a0.getFullYear();y<=b0.getFullYear();y++)o.push([''+y,`${y}-01-01`,`${y+1}-01-01`,''+y])}
  return o}
 let CH=[]; // barras do gráfico na tela, para abrir os registros de cada uma
-function chart(t,L,f,fmt,A,B,q){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
+function chart(t,L,f,fmt,A,B,q){if(V.per==='dia')return'';const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
  const mx=R.reduce((b,r)=>r.v>b.v?r:b,R[0]);
  CH=R.map(r=>({a:r.x<A?A:r.x,b:r.y>B?B:r.y,lab:r.full,v:r.v,...q}));
  return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}${mx.v?'<div class="mut sm">Toque em uma barra para ver os registros.</div>':''}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
@@ -902,8 +920,10 @@ function vStats(){
  if(V.st==='hist'){const L=S.logs.filter(l=>!V.hist||l.type===V.hist).sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0));let mes='';const by=[];
   for(const l of L.slice(0,V.hn)){const m=l.date.slice(0,7);if(m!==mes){mes=m;by.push([cap(dt(l.date).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})),[]])}by.at(-1)[1].push(l)}
   return h+`<div class="chips scroll">${chip(!V.hist,'hty','','Tudo')}${S.types.filter(t=>!t.off||S.logs.some(l=>l.type===t.id)).map(t=>chip(V.hist===t.id,'hty',t.id,esc(t.icon+' '+t.name))).join('')}</div>`+(L.length?`<div class="grid g3">${by.map(([m,x])=>box(m,x.map(logRow).join(''),`<span class="mut sm">${x.length}</span>`,'fl')).join('')}</div>${L.length>V.hn?`<button class="btn w" style="margin-top:16px" ${a('more')}>Mostrar mais</button>`:''}`:empty('Nenhum registro ainda.'))}
- const[A,B,lab]=range(),L=S.logs.filter(l=>inR(l,A,B)),K=k=>L.filter(l=>kindOf(l)===k),wk=weeksIn(A,B);
- h+=`<div class="bar1"><div class="seg">${[['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div><div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div></div>`;
+ const lab=range()[2];
+ h+=`<div class="bar1"><div class="seg pr">${[['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo'],['pers','Personalizado']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div>${V.per==='pers'?`<div class="datas"><label>De<input type="date" data-i="pde" value="${V.de}" max="${today()}"></label><label>Até<input type="date" data-i="pate" value="${V.ate}" max="${today()}"></label></div>`:`<div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div>`}</div>`; return h+`<div id="stb">${stBody()}</div>`}
+function stBody(){
+ const[A,B]=range(),L=S.logs.filter(l=>inR(l,A,B)),h='',K=k=>L.filter(l=>kindOf(l)===k),wk=weeksIn(A,B);
  const conta=(M,f)=>bars(topo(M,f),v=>v+'×');
  if(V.st==='geral'){const tl=L.filter(l=>T(l.type).tela);
   return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento','tudo')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda','tela')+tile(L.length,L.length===1?'atividade':'atividades','tudo')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),
@@ -1272,6 +1292,66 @@ const jgA={
  faltabusca:async()=>{if(NF.on)return;const N=NF;N.on=1;redraw();const L=N.falta;I={};const R=await importarFilmes(L,N.cat);I=null;N.on=0;if(!R||NF!==N||sheet!==sFalta)return;N.falta=R.falta;N.er=R.er;if(R.falta.length){redraw();toast(R.n?pl(R.n,'filme entrou','filmes entraram')+'.':'Não achei mais nenhuma capa.')}else close_(()=>toast('Todos os filmes entraram.'))},
  lado:v=>{U.lado=v;if(v==='meus')U.seed=null;if(v==='fora'&&U.mode==='own')U.mode='top';if(v==='meus'){U.mode='own';U.st=''}render()},meusf:v=>{U.meus=v;U.st='';render()}};
 
+/* ---------- filmes e jogos repetidos ----------
+   Cada filme ou jogo guarda em si mesmo: nd = com quem já foi comparado e mantido; ids = os que foram unificados nele.
+   Assim as escolhas sincronizam junto com o registro, e sane() religa partidas que ainda chegarem com o id antigo. */
+const dNome=s=>{s=String(s??'').replace(/\(\d{4}\)/g,' ');const n=norm(s)||s.trim().toLowerCase();return n.replace(/^(os?|as?|the|uma?) (?=.)/,'')};
+const dCapa=x=>{if(x.foto)return x.foto;const u=src(x.poster);if(!u)return'';const m=u.match(/wikimedia\.org\/.*?\/[0-9a-f]\/[0-9a-f]{2}\/([^/?]+)/);let n=m?m[1]:u;try{n=decodeURIComponent(n)}catch(e){}return n};
+const dSub=s=>{const m=String(s).match(/^(.+?)(?::| [–-] )/);return m?m[1]:''};
+const dAno=(x,y)=>!x.year||!y.year||Math.abs(x.year-y.year)<=1;
+const dKeys={
+ filme:f=>[['id',f.imdb&&'i'+f.imdb],['id',f.src&&'s'+f.src],['nome',dNome(f.title)],['en',f.en&&dNome(f.en.replace(/\([^)]*\)/g,''))],['en',dNome(f.title)],['capa',dCapa(f)],['sub',f.year&&f.year+dNome(dSub(f.title)||f.title)]],
+ jogo:g=>[['nome',dNome(g.name)],['nome',ptg(g.name)&&dNome(ptg(g.name))],['ver',g.ver&&dNome(g.ver)],['ver',dNome(g.name)],['capa',dCapa(g)]]};
+const dList=k=>k==='filme'?S.films:S.games,dGet=(k,id)=>dList(k).find(x=>x.id===id),dTit=x=>x.title??x.name;
+const dOk=(x,y)=>[y.id,...(y.ids||[])].some(i=>x.nd?.includes(i))||[x.id,...(x.ids||[])].some(i=>y.nd?.includes(i));
+const DR={id:'Mesmo filme no cadastro',nome:'Mesmo nome',en:'Mesmo filme, com nomes diferentes',ver:'Mesmo jogo, com nomes diferentes',sub:'Mesmo filme, com e sem subtítulo',capa:'Mesma imagem'},DO=['id','nome','en','ver','sub','capa'];
+function dups(k){const B=new Map(),pai=new Map(),L=dList(k),why=new Map();
+ for(const x of L)for(const[t,v]of dKeys[k](x))if(v){const c=t+'|'+v;if(!B.has(c))B.set(c,new Set());B.get(c).add(x)}
+ const raiz=x=>{while(pai.has(x))x=pai.get(x);return x},P=[];
+ for(const[c,s]of B){if(s.size<2)continue;const t=c.slice(0,c.indexOf('|')),X=[...s];
+  for(let i=0;i<X.length;i++)for(let j=i+1;j<X.length;j++){const x=X[i],y=X[j];if(dOk(x,y)||(t==='en'&&!dAno(x,y))||(t==='sub'&&dSub(x.title)&&dSub(y.title)))continue;P.push([x,t]);const a=raiz(x),b=raiz(y);if(a!==b)pai.set(b,a)}}
+ for(const[x,t]of P){const r=raiz(x);if(!why.has(r))why.set(r,new Set());why.get(r).add(t)}
+ return[...why].map(([r,w])=>{const X=L.filter(x=>raiz(x)===r);return{k,L:X,w:DR[DO.find(t=>w.has(t))]+(w.has('capa')&&!w.has('id')&&w.size>1?' e mesma imagem':''),ano:X.some(x=>X.some(y=>!dAno(x,y)))}})}
+const dupN=k=>(k?[k]:['filme','jogo']).reduce((n,k)=>n+dups(k).length,0);
+function dupNote(k){const f=k!=='jogo'?dups('filme').length:0,j=k!=='filme'?dups('jogo').length:0;if(!f&&!j)return'';
+ return`<div class="note dupn" role="status"><span><b>⚠ ${[f&&pl(f,'filme','filmes'),j&&pl(j,'jogo','jogos')].filter(Boolean).join(' e ')}</b> ${f+j===1?'parece repetido':'parecem repetidos'}.</span><button ${a('dups',k||'')}>Resolver</button></div>`}
+/* telas */
+let DK='',UN=null;
+const dLogs=(k,x)=>S.logs.filter(l=>l[k==='filme'?'filmId':'gameId']===x.id);
+const dPo=(k,x)=>k==='filme'?poster(x,'g'):gpo(x,'g');
+const dMeta=(k,x)=>{const n=dLogs(k,x).length;return[[x.year||'',x.min?hm(x.min):''].filter(Boolean).join(' · '),k==='filme'?C(x.cat).icon+' '+C(x.cat).name:x.off?'fora do rodízio':'',n?pl(n,k==='filme'?'registro':'partida',k==='filme'?'registros':'partidas'):k==='filme'?'sem registro com data':'nenhuma partida'].filter(Boolean).map(esc).join('<br>')};
+const dTodos=n=>n===2?'os dois':'todos';
+function sDup(){const G=(DK?[DK]:['filme','jogo']).flatMap(dups);
+ return{full:G.length>1,t:'Repetidos',b:G.length?`<p class="mut" style="margin-bottom:14px"><b>Unificar</b> junta tudo em um só e soma o histórico. <b>Manter</b> guarda como está e não avisa mais.</p>${G.map(g=>{const v=g.k+':'+g.L.map(x=>x.id).join(',');
+  return`<section class="card dg"><h3>${g.k==='jogo'?'🎲':'🍿'} ${g.w}</h3>${g.ano?'<p class="mut sm">Os anos são diferentes: podem ser versões diferentes.</p>':''}<div class="di">${g.L.map(x=>`<div>${dPo(g.k,x)}<b>${esc(dTit(x))}</b><span class="mut sm">${dMeta(g.k,x)}</span><button class="link" ${a(g.k==='filme'?'film':'game',x.id)}>Abrir</button><button class="link del" ${a('dupdel',g.k+':'+x.id)} aria-label="Excluir ${esc(dTit(x))}">Excluir este</button></div>`).join('')}</div><div class="btns"><button class="btn p" ${a('dupuni',v)}>Unificar</button><button class="btn" ${a('dupok',v)}>Manter ${dTodos(g.L.length)}</button></div></section>`}).join('')}`:empty('Nada repetido.')}}
+const dSep=v=>{const i=v.indexOf(':'),k=v.slice(0,i);return[k,v.slice(i+1).split(',').map(id=>dGet(k,id)).filter(Boolean)]};
+// quem tem mais dados e histórico vem sugerido
+const dPeso=(k,x)=>dLogs(k,x).length*10+(x.foto||x.poster?4:0)+(x.min?2:0)+(x.year?1:0)+(x.imdb||x.ver?1:0);
+const dCat=(L,x)=>L.find(y=>C(y.cat).kind==='visto')?.cat||x.cat;
+function sUni(){const{k,fora}=UN,L=UN.ids.map(id=>dGet(k,id)).filter(Boolean),J=L.filter(x=>!fora.includes(x.id)),x=J.find(x=>x.id===UN.fica)||J[0];if(!x)return{bk:'dups1',t:'Unificar',b:empty('Este item não existe mais.')};UN.fica=x.id;
+ const R=J.flatMap(y=>dLogs(k,y)),dd=[...new Set(R.filter(l=>R.some(m=>m!==l&&m.date===l.date)).map(l=>l.date))];
+ return{bk:'dups1',t:'Qual deve ficar?',b:`<p class="mut" style="margin-bottom:12px">O nome e a capa serão os do escolhido. O que faltar nele vem do outro.</p><div class="list" style="margin-bottom:16px">${L.map(y=>{const no=fora.includes(y.id);return`<div class="row"><button class="g un" ${no?'disabled':''} aria-pressed="${y===x}" ${a('dupfica',y.id)}>${k==='filme'?poster(y):gpo(y)}<span class="g" style="${no?'opacity:.5':''}"><b>${esc(dTit(y))}</b><span class="mut sm">${dMeta(k,y)}</span></span>${y===x?svg0('check'):''}</button>${L.length>2?`<button class="link" ${a('dupfora',y.id)}>${no?'Juntar':'Deixar de fora'}</button>`:''}</div>`}).join('')}</div>
+ <div class="card"><b>Como fica</b><p>${esc(dTit(x))}${k==='filme'?`, em ${esc(C(dCat(J,x)).icon+' '+C(dCat(J,x)).name)}`:''}, com ${R.length?pl(R.length,k==='filme'?'registro':'partida',k==='filme'?'registros':'partidas')+' no histórico':'nenhum '+(k==='filme'?'registro com data':'registro de partida')}.</p></div>${dd.length?`<p class="mut sm" style="margin-top:10px">Há mais de um registro em ${dd.slice(0,3).map(fd).join(', ')}. Todos serão mantidos. Se for a mesma ocasião, exclua um deles depois, pelo histórico.</p>`:''}`,f:`<button class="btn p w" ${J.length<2?'disabled':''} ${a('dupgo')}>Unificar em um só</button>`}}
+function unificar(k,x,O){const film=k==='filme',id=film?'filmId':'gameId',old=new Set(O.map(o=>o.id)),L=[x,...O];
+ if(film)x.cat=dCat(L,x);
+ for(const o of O){for(const c of film?['year','min','src','imdb','cls','en']:['year','min','pmin','pmax','tmin','tmax','age','ver','en'])if(!x[c]&&o[c])x[c]=o[c];
+  if(!x.foto&&!x.poster){if(o.poster)x.poster=o.poster;if(o.foto)x.foto=o.foto}
+  if(film&&!x.genres.length)x.genres=o.genres;if(o.added&&(!x.added||o.added<x.added))x.added=o.added;if((o.skip||'')>(x.skip||''))x.skip=o.skip}
+ if(film){if(C(x.cat).kind==='fila')x.pos=Math.min(...L.filter(y=>C(y.cat).kind==='fila').map(y=>y.pos))}
+ else{x.pos=Math.min(...L.map(y=>y.pos));if(L.some(y=>!y.off))delete x.off}
+ delete x.np;x.ids=[...new Set([...(x.ids||[]),...O.flatMap(o=>[o.id,...(o.ids||[])])])];
+ const nd=[...new Set(L.flatMap(y=>y.nd||[]))].filter(i=>!old.has(i)&&i!==x.id);if(nd.length)x.nd=nd;else delete x.nd;
+ for(const l of S.logs)if(l[id]===x.id||old.has(l[id])){l[id]=x.id;l.title=dTit(x)}
+ if(film)S.films=S.films.filter(f=>!old.has(f.id));else{for(const d in S.plan)if(old.has(S.plan[d]))S.plan[d]=x.id;S.games=S.games.filter(g=>!old.has(g.id))}}
+const dFim=m=>{if(!save())return redraw();if(dupN(DK)){open_(sDup);toast(m,true)}else close_(()=>toast(m,true))};
+const dupA={
+ dups:v=>{DK=v;open_(sDup)},dups1:()=>open_(sDup),
+ dupok:v=>{const[,L]=dSep(v);if(L.length<2)return redraw();snap();L.forEach((x,i)=>{const r=L.slice(i+1).map(y=>y.id);if(r.length)x.nd=[...new Set([...(x.nd||[]),...r])]});dFim(`Mantive ${dTodos(L.length)}. Não aviso mais sobre eles.`)},
+ dupdel:v=>{const[k,[x]]=dSep(v);if(!x)return redraw();const n=dLogs(k,x).length;snap();if(k==='filme')S.films=S.films.filter(f=>f!==x);else S.games=S.games.filter(g=>g!==x);dFim(`"${dTit(x)}" excluído.${n?' Os registros continuam no histórico.':''}`)},
+ dupuni:v=>{const[k,L]=dSep(v);if(L.length<2)return redraw();UN={k,ids:L.map(x=>x.id),fora:[],fica:[...L].sort((x,y)=>dPeso(k,y)-dPeso(k,x))[0].id};open_(sUni)},
+ dupfica:v=>{UN.fica=v;redraw()},dupfora:v=>{UN.fora=UN.fora.includes(v)?UN.fora.filter(x=>x!==v):[...UN.fora,v];redraw()},
+ dupgo:()=>{const{k,fora,fica}=UN,L=UN.ids.filter(i=>!fora.includes(i)).map(i=>dGet(k,i)).filter(Boolean),x=L.find(x=>x.id===fica);if(!x||L.length<2)return redraw();snap();unificar(k,x,L.filter(y=>y!==x));dFim(`Unificado em "${dTit(x)}".`)}};
+
 /* ---------- configurações ---------- */
 const kinds={fila:'Entra na fila',guardar:'Fica guardado',visto:'Já assistido'};
 const tkinds={filme:'Filme',jogo:'Jogo com rodízio',video:'Só tempo',passeio:'Passeio',outro:'Outro'};
@@ -1283,6 +1363,7 @@ function sSet(){return{t:'Configurações',b:`<div class="list" style="margin-bo
  ${navr('sub','Tipos de atividade',pl(types().length,'tipo','tipos'),'types')}
  ${navr('sub','Limites de videogame',S.set.limPessoa||S.set.limFamilia||Object.values(S.set.limPor).some(Boolean)?'Definidos':'Sem limite','limits')}
  ${navr('sub','Pesquisa de filmes',S.set.tmdb?'TMDB':'Wikidata','tmdb')}
+ ${navr('dups','Filmes e jogos repetidos',dupN()?pl(dupN(),'caso para resolver','casos para resolver'):'Nenhum','')}
  <button class="row" ${a('capas')}><span class="g"><b>Baixar as capas</b><span class="mut sm" id="capn">${capaTxt()}</span></span></button></div>
  <div class="f"><div class="lb">Dias de jogos na família</div><div class="chips">${DS.map((d,i)=>chip(S.set.diasJogo.includes(i),'gday',i,cap(d))).join('')}</div></div>
  <div class="f"><div class="lb">A semana começa</div><div class="chips">${chip(S.set.inicioSemana===0,'wst',0,'No domingo')}${chip(S.set.inicioSemana===1,'wst',1,'Na segunda')}</div></div>
@@ -1327,7 +1408,7 @@ const steps={
  fmin:d=>{const f=F(fid);f.min=f.min?Math.max(0,f.min+d*5):d>0?90:0;save();redraw()},
  gmin:d=>{const g=G(gid);g.min=g.min?Math.max(0,g.min+d*5):d>0?30:0;save();redraw()},
  limP:d=>{S.set.limPessoa=lim30(S.set.limPessoa,d);save();redraw()},limF:d=>{S.set.limFamilia=lim30(S.set.limFamilia,d);save();redraw()}};
-const A={...syA,...pkA,...jgA,
+const A={...syA,...pkA,...jgA,...dupA,
  dtype:v=>{D.type=v;redraw()},editfam:()=>{famLog=true;open_(sPeople)},voltalog:()=>{famLog=false;D.people=D.people.filter(p=>p==='visit'||people().some(x=>x.id===p)||S.logs.some(l=>l.id===D.id));open_(sLog)},
  step:v=>{const i=v.lastIndexOf(':'),k=v.slice(0,i),d=+v.slice(i+1);if(k.startsWith('lim_')){const p=k.slice(4);S.set.limPor[p]=lim30(limOf(p),d);save();redraw()}else steps[k](d)},
  tab:go,close:()=>close_(),
@@ -1369,7 +1450,7 @@ const A={...syA,...pkA,...jgA,
  csvgo:()=>{snap();const it=I.items;if(I.kind==='jogo'){const[n]=addGames(it);save();return close_(()=>toast(`${pl(n,'jogo importado','jogos importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`,true))}
   if(I.prog)return;I.prog='Importando…';redraw();const my=I;importarFilmes(it,I.cat).then(R=>{if(!R)return;const{n,falta,er}=R;if(I!==my||!sheet)return;I=null;if(falta.length){NF={falta,er,cat:my.cat};return open_(sFalta)}
   close_(()=>{toast(n?`${pl(n,'filme importado','filmes importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`:`Os ${it.length} filmes já estavam na lista. Completei as capas e os dados que faltavam.`,true);if(S.films.some(semDados)){V.films='lib';V.cat='';if(tab==='films')render()}})})},
- st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
+ st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;if(v==='pers'&&!V.de){V.ate=today();V.de=addD(V.ate,-29)}V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
  hty:v=>{V.hist=v;V.hn=40;render()},more:()=>{V.hn+=60;render()},hist:()=>{V.st='hist';go('stats')},
  settings:()=>{famLog=false;open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
  gday:v=>{v=+v;const d=S.set.diasJogo;S.set.diasJogo=d.includes(v)?d.filter(x=>x!==v):[...d,v];save();redraw()},wst:v=>{S.set.inicioSemana=+v;save();redraw()},tema:v=>{S.set.tema=v;save();render();redraw()},
@@ -1399,9 +1480,11 @@ const IN={
  wn:v=>W.names=v,lq:v=>{V.q=v;$('#lib').innerHTML=libList()},dtitle:v=>D.title=v,ddate:v=>{if(v){D.date=v>today()?today():v;redraw()}},
  fq:v=>{Q.q=v;runFind()},gname:v=>{const g=G(gid);if(v.trim()){g.name=v.trim();delete g.np;S.logs.forEach(l=>{if(l.gameId===g.id)l.title=g.name});save()}},gtxt:v=>gtxt=v,
  pn:(v,e)=>{if(v.trim()){S.people.find(p=>p.id===e.dataset.id).name=v.trim();save()}},en:v=>E.o.name=v,tmdb:v=>S.set.tmdb=v,dbu:v=>ne=v,vq:v=>{vq=v;$('#vr').innerHTML=resVers()},pt:(v,e)=>{const r=D.res?.find(r=>r.p===e.dataset.k);if(!r)return;r.n=v===''?null:Math.round(+v)||0;const L=lugares(D);$('.podio').outerHTML=podio(L,1);document.querySelectorAll('.pts label>span').forEach((s,i)=>s.textContent=L[i].l+'º')},gf:(v,e)=>{const g=G(gid),k=e.dataset.k;v=v.trim();if(k==='name'){if(!v)return;IN.gname(v)}else if(k==='ver'){if(v)g.ver=v;else delete g.ver}else{const n=Math.round(+v)||0;if(n>0)g[k]=n;else delete g[k]}save()},lfq:v=>{LF.q=v;LF.n=40;drawL()},lf:(v,e)=>{LF[e.dataset.k]=v;LF.n=40;e.classList.toggle('on',!!v&&v!=='nome');drawL()},mn:(v,e)=>poeMin(e.dataset.k,Math.max(0,Math.min(6000,Math.round(+v)||0)))};
+const DEP=/^(ddate|lf|pde|pate)$/; // campos que só valem depois de escolhidos
+const poeP=k=>v=>{if(!v||v<'2000')return;V[k]=v>today()?today():v;V.sel=null;$('#stb').innerHTML=stBody()};IN.pde=poeP('de');IN.pate=poeP('ate');
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)A[b.dataset.a]?.(b.dataset.v??'');return}if(e.target.id==='ov')close_()});
-document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&k!=='ddate'&&k!=='lf')IN[k](e.target.value,e.target)});
-document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(k==='ddate'||k==='lf')IN[k](e.target.value,e.target)});
+document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&!DEP.test(k))IN[k](e.target.value,e.target)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(DEP.test(k||''))IN[k](e.target.value,e.target)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}});
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});

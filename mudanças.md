@@ -4,7 +4,8 @@ Lista dos pedidos ainda não feitos. Só construir quando o dono do app mandar s
 
 Este repositório é público: escrever os pedidos sem nomes, valores ou outros dados reais.
 
-**Próxima versão: 1.5. Total pendente: 1**
+**Próxima versão: 1.6. Total pendente: 0**
 
 ## Pendentes
-1. Painel com filtro de período: Dia, Semana, Mês, Ano, Tudo e Personalizado (data inicial e final).
+
+Nenhum.

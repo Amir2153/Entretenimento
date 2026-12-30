@@ -22,7 +22,7 @@ const step=(k,v,lab,ed)=>`<div class="step"><button ${a('step',k+':-1')} aria-la
 
 /* ---------- navegação (o botão voltar do Android fecha a janela aberta) ---------- */
 let tab='home',sheet=null,after=null;
-let V={films:'fila',cat:'',q:'',st:'geral',per:'semana',off:0,hist:'',hn:40,sel:null};
+let V={films:'fila',cat:'',q:'',st:'geral',per:'semana',off:0,de:'',ate:'',hist:'',hn:40,sel:null};
 function go(t){if(t===tab){scrollTo(0,0);return}
  if(t==='home')history.back();
  else{history[tab==='home'?'pushState':'replaceState']({tab:t},'');show(t)}}
@@ -76,6 +76,7 @@ function vHome(){
  const gp=gamePlan(1)[0],fp=filmPlan(),n=S.set.porSemana,done=fp[0].done.length,nx=fp[0].films[0],lr=limRows(videoWeek());
  const rec=[...S.logs].sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0)).slice(0,5);
  return head(cap(DIAS[new Date().getDay()])+', '+fd(today()))
+ +dupNote('')
  +(needBackup()?`<div class="note"><span>${S.set.ultBackup?'Último backup: '+fd(S.set.ultBackup):'Você ainda não fez backup'}.</span><button ${a('backup')}>Fazer backup</button></div>`:'')
  +`<div class="tks">${nx?filmTicket(nx,`Filme da semana · ${done} de ${n}`):queue().length?noTicket(`Meta da semana cumprida: ${pl(done,'filme','filmes')} em casa.`):noTicket('A fila de filmes está vazia.',`<button class="btn" ${a('addfilm')}>Pesquisar um filme</button>`)}${gp?gameTicket(gp):S.set.diasJogo.length?noTicket('Cadastre os jogos para planejar o dia de jogos.',`<button class="btn" ${a('addgame')}>Adicionar jogos</button>`):''}</div>`
  +`<div class="grid g2"><div class="grid">${homeSug()}${lr.length?box('Videogame na semana',bars(lr,limFmt,1)):''}</div>
@@ -83,7 +84,7 @@ function vHome(){
 
 const filmRow=(f,first)=>`<div class="row"><button class="g" style="display:flex;gap:12px;align-items:center" ${a('film',f.id)}>${poster(f)}<span class="g"><b class="cl">${esc(f.title)}</b><span class="mut sm cl">${filmMeta(f)}</span></span></button>${first?'':`<button class="ib" ${a('fup',f.id)} aria-label="Subir ${esc(f.title)} na fila" style="color:var(--mut)">${svg('up')}</button>`}<button class="ib bd" ${a('watched',f.id)} aria-label="Assistimos ${esc(f.title)}">${svg('check')}</button></div>`;
 function vFilms(){
- let h=head('Filmes')+`<div class="find"><button class="fk" ${a('addfilm')}>${svg('find')}Pesquisar filme</button><button class="btn" ${a('csv','filme')} aria-label="Importar lista CSV">Importar</button></div>`+tabs('fseg',V.films,[['fila','Fila'],['sug','Sugestões'],['lib','Todos']]);
+ let h=head('Filmes')+dupNote('filme')+`<div class="find"><button class="fk" ${a('addfilm')}>${svg('find')}Pesquisar filme</button><button class="btn" ${a('csv','filme')} aria-label="Importar lista CSV">Importar</button></div>`+tabs('fseg',V.films,[['fila','Fila'],['sug','Sugestões'],['lib','Todos']]);
  if(V.films==='sug')return h+vSug();
  if(V.films==='fila'){
   const P=filmPlan(),q=queue();
@@ -98,18 +99,21 @@ function libList(){const q=norm(V.q),L=S.films.filter(f=>(!V.cat||f.cat===V.cat)
 
 function vGames(){
  const P=gamePlan(8),act=rot(),off=S.games.filter(g=>g.off),cnt=g=>S.logs.filter(l=>l.gameId===g.id).length;
- return head('Jogos')+`<div class="find"><button class="fk" ${a('addgame')}>${svg('find')}Pesquisar jogo</button><button class="btn" ${a('csv','jogo')} aria-label="Importar lista CSV">Importar</button></div>`
+ return head('Jogos')+dupNote('jogo')+`<div class="find"><button class="fk" ${a('addgame')}>${svg('find')}Pesquisar jogo</button><button class="btn" ${a('csv','jogo')} aria-label="Importar lista CSV">Importar</button></div>`
  +(S.games.some(faltaG)?`<div class="note"><span>${pl(S.games.filter(faltaG).length,'jogo está','jogos estão')} com dados incompletos.</span><button ${a('completar')}>${enrG?'Buscando…':'Buscar dados'}</button></div>`:'')+(!S.games.length?empty('Adicione os jogos que vocês têm. O app alterna entre todos, começando pelo que está há mais tempo sem ser jogado.'):
  `<div class="grid g2"><div class="grid">${P.length?`<div>${gameTicket(P[0])}</div>${P.length>1?box('Próximos dias de jogos',P.slice(1).map(p=>`<button class="row" ${a('swap',p.date)}>${gpo(p.g)}<span class="g"><b>${esc(p.g.name)}</b><span class="mut sm">${esc(DIAS[dt(p.date).getDay()])}, ${fd(p.date)}${p.fixed?' · escolhido por você':''}</span></span><span class="link">Trocar</span></button>`).join(''),'','fl'):''}`:empty(act.length?'Escolha o dia de jogos em Configurações para ver o rodízio.':'Nenhum jogo no rodízio.')}</div>
  ${box('Todos os jogos',[...act,...off].map(g=>`<button class="row" ${a('game',g.id)} ${g.off?'style="opacity:.6"':''}>${gpo(g)}<span class="g"><b>${esc(g.name)}</b><span class="mut sm">${g.off?'fora do rodízio':lastPlay(g)?`${pl(cnt(g),'partida','partidas')} · última ${fd(lastPlay(g))}`:'ainda não jogado'}</span></span>${svg0('next')}</button>`).join(''),`<span class="mut sm">${act.length} no rodízio</span>`,'fl')}</div>`)}
 
 /* ---------- painéis ---------- */
 function range(){const p=V.per,o=V.off,n=new Date();
+ if(p==='dia'){const d=addD(today(),o);return[d,addD(d,1),cap(quando(d))]}
+ if(p==='pers'){const[x,y]=[V.de,V.ate].sort();return[x,addD(y,1),x===y?fd(x):`${fd(x)} a ${fd(y)}`]}
  if(p==='semana'){const s=addD(wkStart(today()),7*o);return[s,addD(s,7),o===0?'Esta semana':`${fd(s)} a ${fd(addD(s,6))}`]}
  if(p==='mes'){const d=new Date(n.getFullYear(),n.getMonth()+o,1),e=new Date(n.getFullYear(),n.getMonth()+o+1,1);return[iso(d),iso(e),cap(d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))]}
  if(p==='ano'){const y=n.getFullYear()+o;return[`${y}-01-01`,`${y+1}-01-01`,''+y]}
  const f=S.logs.reduce((m,l)=>l.date<m?l.date:m,today());return[f,addD(S.logs.reduce((m,l)=>l.date>m?l.date:m,today()),1),'Desde '+fd(f)]}
-function buckets(A,B){const p=V.per,o=[];
+function buckets(A,B){let p=V.per;const o=[];
+ if(p==='pers'){const n=Math.round((dt(B)-dt(A))/864e5);if(n<=14){for(let d=A;d<B;d=addD(d,1))o.push([''+dt(d).getDate(),d,addD(d,1),cap(DIAS[dt(d).getDay()])+', '+fd(d)]);return o}if(n<=92)p='mes'}
  if(p==='semana')for(let d=A;d<B;d=addD(d,1))o.push([DS[dt(d).getDay()],d,addD(d,1),cap(DIAS[dt(d).getDay()])+', '+fd(d)]);
  else if(p==='mes')for(let d=wkStart(A);d<B;d=addD(d,7)){const s=d<A?A:d,e=addD(d,7)>B?B:addD(d,7);o.push([''+dt(s).getDate(),s,e,`${fd(s)} a ${fd(addD(e,-1))}`])}
  else{const a0=dt(A),b0=dt(addD(B,-1)),nM=(b0.getFullYear()-a0.getFullYear())*12+b0.getMonth()-a0.getMonth()+1;
@@ -117,7 +121,7 @@ function buckets(A,B){const p=V.per,o=[];
   else for(let y=a0.getFullYear();y<=b0.getFullYear();y++)o.push([''+y,`${y}-01-01`,`${y+1}-01-01`,''+y])}
  return o}
 let CH=[]; // barras do gráfico na tela, para abrir os registros de cada uma
-function chart(t,L,f,fmt,A,B,q){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
+function chart(t,L,f,fmt,A,B,q){if(V.per==='dia')return'';const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
  const mx=R.reduce((b,r)=>r.v>b.v?r:b,R[0]);
  CH=R.map(r=>({a:r.x<A?A:r.x,b:r.y>B?B:r.y,lab:r.full,v:r.v,...q}));
  return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}${mx.v?'<div class="mut sm">Toque em uma barra para ver os registros.</div>':''}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
@@ -133,8 +137,10 @@ function vStats(){
  if(V.st==='hist'){const L=S.logs.filter(l=>!V.hist||l.type===V.hist).sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0));let mes='';const by=[];
   for(const l of L.slice(0,V.hn)){const m=l.date.slice(0,7);if(m!==mes){mes=m;by.push([cap(dt(l.date).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})),[]])}by.at(-1)[1].push(l)}
   return h+`<div class="chips scroll">${chip(!V.hist,'hty','','Tudo')}${S.types.filter(t=>!t.off||S.logs.some(l=>l.type===t.id)).map(t=>chip(V.hist===t.id,'hty',t.id,esc(t.icon+' '+t.name))).join('')}</div>`+(L.length?`<div class="grid g3">${by.map(([m,x])=>box(m,x.map(logRow).join(''),`<span class="mut sm">${x.length}</span>`,'fl')).join('')}</div>${L.length>V.hn?`<button class="btn w" style="margin-top:16px" ${a('more')}>Mostrar mais</button>`:''}`:empty('Nenhum registro ainda.'))}
- const[A,B,lab]=range(),L=S.logs.filter(l=>inR(l,A,B)),K=k=>L.filter(l=>kindOf(l)===k),wk=weeksIn(A,B);
- h+=`<div class="bar1"><div class="seg">${[['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div><div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div></div>`;
+ const lab=range()[2];
+ h+=`<div class="bar1"><div class="seg pr">${[['dia','Dia'],['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo'],['pers','Personalizado']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div>${V.per==='pers'?`<div class="datas"><label>De<input type="date" data-i="pde" value="${V.de}" max="${today()}"></label><label>Até<input type="date" data-i="pate" value="${V.ate}" max="${today()}"></label></div>`:`<div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div>`}</div>`; return h+`<div id="stb">${stBody()}</div>`}
+function stBody(){
+ const[A,B]=range(),L=S.logs.filter(l=>inR(l,A,B)),h='',K=k=>L.filter(l=>kindOf(l)===k),wk=weeksIn(A,B);
  const conta=(M,f)=>bars(topo(M,f),v=>v+'×');
  if(V.st==='geral'){const tl=L.filter(l=>T(l.type).tela);
   return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento','tudo')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda','tela')+tile(L.length,L.length===1?'atividade':'atividades','tudo')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),

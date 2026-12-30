@@ -1,5 +1,5 @@
 'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.4';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.5';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -49,6 +49,10 @@ function sane(o){ // aceita só um backup com o formato esperado
  for(const k of['fila','visto'])if(!r.cats.some(c=>c.kind===k))r.cats.push({...b.cats.find(c=>c.kind===k),id:uid()});
  const ok=new Set(r.cats.map(c=>c.id));r.films.forEach((f,i)=>{if(!ok.has(f.cat))f.cat=r.cats[0].id;if(typeof f.pos!=='number')f.pos=i;f.min=+f.min||0;f.genres=Array.isArray(f.genres)?f.genres:[]});
  r.games.forEach((g,i)=>{if(typeof g.pos!=='number')g.pos=i;g.min=+g.min||0});
+ // registro que ainda aponta para um filme ou jogo já unificado (veio de outro aparelho): religa ao que ficou
+ for(const[c,k]of[['films','filmId'],['games','gameId']]){const viv=new Set(r[c].map(x=>x.id)),m=new Map();for(const x of r[c])if(Array.isArray(x.ids))for(const i of x.ids)if(!viv.has(i))m.set(i,x);
+  if(!m.size)continue;for(const l of r.logs){const x=m.get(l[k]);if(x){l[k]=x.id;l.title=x.title??x.name}}
+  if(c==='games')for(const d in r.plan)if(m.has(r.plan[d]))r.plan[d]=m.get(r.plan[d]).id}
  return r}
 let S=seed(),loadErr=false;
 function load(){try{const t=localStorage.getItem(KEY);if(t){const s=sane(JSON.parse(t));if(s)S=s;else loadErr=true}}catch(e){loadErr=true}}

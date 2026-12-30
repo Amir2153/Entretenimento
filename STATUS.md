@@ -1,6 +1,6 @@
 # Andamento do app Entretenimento
 
-Atualizado em 31/12/2026. Versão atual: **1.4**, publicada no GitHub em 31/12/2026. Próxima: **1.5**, só anotando.
+Atualizado em 30/12/2026. Versão atual: **1.5**, publicada no GitHub em 30/12/2026. Próxima: **1.6**, só anotando.
 
 ## Pronto
 
@@ -27,9 +27,16 @@ Atualizado em 31/12/2026. Versão atual: **1.4**, publicada no GitHub em 31/12/2
 - Sincronia: código do grupo na tela, botão "Sincronizar agora", reconexão quando a internet cai sem aviso e limite de tempo no envio.
 - Testado com dois aparelhos simulados e banco falso local. `python` não está neste computador: a montagem usou uma cópia em Node do `build.py`, conferida contra a 1.3.
 
+**1.5**
+- Aviso no topo de Início, Filmes e Jogos quando há nome ou imagem repetida, com as opções Unificar, Manter e Excluir. Também em Configurações.
+- Unificar soma o histórico, completa os dados que faltam e vale nos outros aparelhos. O registro guarda `ids` (unificados nele) e `nd` (mantidos de propósito); `sane()` religa partidas que cheguem com o id antigo.
+- Imagem repetida é o mesmo arquivo de capa. Duas imagens diferentes do mesmo cartaz não são reconhecidas.
+- Painéis: período por Dia, Semana, Mês, Ano, Tudo e Personalizado.
+- Testado no Chromium, em tela de celular e de computador, com dois aparelhos simulados e banco falso local.
+
 ## Falta
 
-**Pedidos para a 1.5**
+**Pedidos para a 1.6**
 Ficam em `mudanças.md`.
 
 **Testar**

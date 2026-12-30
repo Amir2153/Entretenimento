@@ -5,7 +5,7 @@ src=pathlib.Path(__file__).parent;out=pathlib.Path(sys.argv[2]);out.mkdir(exist_
 r=lambda n:(src/n).read_text(encoding='utf-8')
 font=base64.b64encode(open(sys.argv[1],'rb').read()).decode()
 css=f"@font-face{{font-family:Bric;src:url(data:font/woff2;base64,{font}) format('woff2');font-weight:200 800}}\n"+r('style.css')
-js='\n'.join(r(n) for n in('core.js','sync.js','top.js','sug.js','ui.js','pick.js','jogos.js','main.js'))
+js='\n'.join(r(n) for n in('core.js','sync.js','top.js','sug.js','ui.js','pick.js','jogos.js','dup.js','main.js'))
 IC=dict(re.findall(r"(\w+):'(<[^']+)'",r('ui.js')))
 S=lambda n:f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{IC[n]}</svg>'
 t=lambda k,i,l:f'<button data-a="tab" data-v="{k}" data-t="{k}">{S(i)}{l}</button>'

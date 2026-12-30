@@ -23,6 +23,7 @@ App da família para registrar e escolher filmes, jogos de tabuleiro, videogame 
 | `ui.js` | Telas e componentes |
 | `pick.js` | Capas, Sugerir e Escolher |
 | `jogos.js`, `jogos.json` | Página, partidas e catálogo de jogos |
+| `dup.js` | Aviso de filmes e jogos repetidos e unificação |
 | `main.js` | Configurações e início do app |
 | `style.css`, `shell.html` | Visual e estrutura da página |
 | `sw.js`, `manifest.json` | Uso sem internet e instalação |

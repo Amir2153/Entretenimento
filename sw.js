@@ -1,5 +1,5 @@
 // Guarda o app no celular para abrir sem internet. Com internet, busca sempre a versão mais nova.
-const PRE='entretenimento-',CACHE=PRE+'1.4',FILES=['./','manifest.json','icon-192.png','icon-512.png'];
+const PRE='entretenimento-',CACHE=PRE+'1.5',FILES=['./','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith(PRE)&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
