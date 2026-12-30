@@ -2,6 +2,8 @@
 
 App da família para registrar e escolher filmes, jogos de tabuleiro, videogame e passeios. Abre no Android e no computador e é instalado por link (PWA), sem loja. O andamento está em `STATUS.md`: leia antes de começar e atualize ao terminar.
 
+**O PC não é necessário:** dá para editar, testar e publicar pela nuvem. A pasta do PC é uma cópia deste repositório; antes de usá-la, rodar `git pull`.
+
 ## Tecnologias
 
 - HTML, CSS e JavaScript puros, sem framework e sem npm. Tudo vira um único `index.html`.
