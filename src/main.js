@@ -3,7 +3,7 @@ const kinds={fila:'Entra na fila',guardar:'Fica guardado',visto:'Já assistido'}
 const tkinds={filme:'Filme',jogo:'Jogo com rodízio',video:'Só tempo',passeio:'Passeio',outro:'Outro'};
 const navr=(act,t,s,v)=>`<button class="row" ${a(act,v)}><span class="g"><b>${t}</b>${s?`<span class="mut sm">${s}</span>`:''}</span>${svg0('next')}</button>`;
 function sSet(){return{t:'Configurações',b:`<div class="list" style="margin-bottom:20px">
- ${navr('sub','Usar em vários aparelhos',LK?(sy.st==='err'?'⚠ '+esc(sy.err):'Ligado'):'Os mesmos registros nos celulares e no computador','sync')}
+ ${navr('sub','Usar em vários aparelhos',LK?(sy.st==='err'?'⚠ '+esc(sy.err):'Ligado · código '+grupo()):'Os mesmos registros nos celulares e no computador','sync')}
  ${navr('sub','Família',people().map(p=>esc(p.name)).join(', '),'people')}
  ${navr('sub','Categorias de filmes',pl(S.cats.length,'categoria','categorias'),'cats')}
  ${navr('sub','Tipos de atividade',pl(types().length,'tipo','tipos'),'types')}
@@ -95,7 +95,7 @@ const A={...syA,...pkA,...jgA,
  csvgo:()=>{snap();const it=I.items;if(I.kind==='jogo'){const[n]=addGames(it);save();return close_(()=>toast(`${pl(n,'jogo importado','jogos importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`,true))}
   if(I.prog)return;I.prog='Importando…';redraw();const my=I;importarFilmes(it,I.cat).then(R=>{if(!R)return;const{n,falta,er}=R;if(I!==my||!sheet)return;I=null;if(falta.length){NF={falta,er,cat:my.cat};return open_(sFalta)}
   close_(()=>{toast(n?`${pl(n,'filme importado','filmes importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`:`Os ${it.length} filmes já estavam na lista. Completei as capas e os dados que faltavam.`,true);if(S.films.some(semDados)){V.films='lib';V.cat='';if(tab==='films')render()}})})},
- st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=V.sel===+v?null:+v;render()},
+ st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
  hty:v=>{V.hist=v;V.hn=40;render()},more:()=>{V.hn+=60;render()},hist:()=>{V.st='hist';go('stats')},
  settings:()=>{famLog=false;open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
  gday:v=>{v=+v;const d=S.set.diasJogo;S.set.diasJogo=d.includes(v)?d.filter(x=>x!==v):[...d,v];save();redraw()},wst:v=>{S.set.inicioSemana=+v;save();redraw()},tema:v=>{S.set.tema=v;save();render();redraw()},
@@ -132,7 +132,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});
 const shared=new URLSearchParams(location.search),hash0=location.hash;LK=lsGet(LKEY,null);{const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}
-history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',connect);
+history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',reconnect);
 addEventListener('hashchange',()=>{const h=location.hash;if(!/familia=/.test(h))return;history.replaceState(history.state||{tab},'',location.pathname);openLink(h)});
 // "Compartilhar" do Android: link do IMDb vira pesquisa de filme, link do Compara Jogos vira jogo
 {const t=['title','text','url'].map(k=>shared.get(k)||'').join(' ').trim(),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);

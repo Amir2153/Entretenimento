@@ -1,6 +1,6 @@
 # Andamento do app Entretenimento
 
-Atualizado em 30/12/2026. Versão atual: **1.3**, publicada no GitHub em 28/12/2026. Próxima: **1.4**, só anotando (1 de 10).
+Atualizado em 31/12/2026. Versão atual: **1.4**, publicada no GitHub em 31/12/2026. Próxima: **1.5**, só anotando.
 
 ## Pronto
 
@@ -22,10 +22,15 @@ Atualizado em 30/12/2026. Versão atual: **1.3**, publicada no GitHub em 28/12/2
 - Painéis com a lista dos registros, que podem ser editados.
 - Sugestões separadas em "Dos seus filmes" e "Outros filmes".
 
+**1.4**
+- Painéis: tocar em uma barra do gráfico ou nos totais abre os registros daquele período.
+- Sincronia: código do grupo na tela, botão "Sincronizar agora", reconexão quando a internet cai sem aviso e limite de tempo no envio.
+- Testado com dois aparelhos simulados e banco falso local. `python` não está neste computador: a montagem usou uma cópia em Node do `build.py`, conferida contra a 1.3.
+
 ## Falta
 
-**Pedidos para a 1.4 (1 de 10, não construir ainda)**
-1. Painel com filtro de período: Dia, Semana, Mês, Ano, Tudo e Personalizado (data inicial e final).
+**Pedidos para a 1.5**
+Ficam em `mudanças.md`.
 
 **Testar**
 - App instalado em um Android real.
@@ -33,7 +38,7 @@ Atualizado em 30/12/2026. Versão atual: **1.3**, publicada no GitHub em 28/12/2
 - Busca de capas e informações ao vivo e pesquisa pelo TMDB com chave.
 
 **Confirmar com o dono do app**
-- A 1.3 já está instalada nos aparelhos? O banco Firebase já foi criado?
+- Os aparelhos da família mostram o mesmo código do grupo?
 - "Carson" é Carcassonne ou Carson City? Está como Carcassonne.
 - Qual jogo é "Mandalorian"? Que filme é "Encore"?
 - Os três Deadpool, Logan e Vingadores: Doutor Destino entram nos já assistidos?

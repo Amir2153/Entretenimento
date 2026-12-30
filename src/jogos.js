@@ -60,7 +60,8 @@ function sGame(){const g=G(gid);if(!g)return{t:'Jogo',b:''};const L=S.logs.filte
 
 /* ---------- painéis: lista dos registros atrás de cada número ---------- */
 let RG=null,volta=null;
-const regsDe=()=>{const L=S.logs.filter(l=>inR(l,RG.a,RG.b)&&RG.k.includes(kindOf(l))&&(!RG.f||l.type===RG.f));return L.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0))};
+const TODOS=['filme','jogo','video','passeio','outro'];
+const regsDe=()=>{const L=S.logs.filter(l=>inR(l,RG.a,RG.b)&&RG.k.includes(kindOf(l))&&(!RG.f||l.type===RG.f)&&(!RG.tela||T(l.type).tela));return L.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0))};
 function sRegs(){const L=regsDe();return{full:1,t:RG.t,b:`<p class="mut" style="margin-bottom:12px">${esc(RG.lab)}: ${pl(L.length,'registro','registros')}, ${hm(sum(L,l=>l.min))}. Toque para corrigir.</p>${L.length?`<div class="list">${L.map(l=>{const f=F(l.filmId);return logRow(l).replace('data-a="log"','data-a="logde"')}).join('')}</div>`:empty('Nada neste período.')}`}}
 
 /* ---------- filme precisa de capa ---------- */
@@ -92,7 +93,7 @@ const jgA={
  gedit:v=>{if(v)gid=v;open_(sGEdit)},game1:()=>{const g=G(gid);if(g&&g.min&&!g.pmax)g.sd=1;save();open_(sGame)},
  trocaj:d=>{const q=rot(),p=gamePlan(60).find(x=>x.date===d);if(q.length<2)return toast('Cadastre outro jogo para poder trocar.');const n=q[(q.indexOf(p.g)+1)%q.length];S.plan[d]=n.id;for(const k in S.plan)if(k<today())delete S.plan[k];save();render()},
  coop:v=>{if(v){D.coop=v;delete D.res}else delete D.coop;redraw()},resp:v=>{(D.res??=[]).push({p:v,n:null});redraw()},resx:v=>{D.res=D.res.filter(r=>r.p!==v);redraw()},
- regs:v=>{const[k,f]=v.split('/'),[x,y,lab]=range();RG={a:x,b:y,lab,k:k.split(','),f:f||'',t:{filme:'Filmes assistidos',jogo:'Partidas',video:'Videogame'}[k]||'Passeios e atividades'};open_(sRegs)},
+ regs:v=>{const[k,f]=v.split('/'),[x,y,lab]=range(),geral=k==='tudo'||k==='tela';RG={a:x,b:y,lab,k:geral?TODOS:k.split(','),f:f||'',tela:k==='tela',t:{filme:'Filmes assistidos',jogo:'Partidas',video:'Videogame',tudo:'Todas as atividades',tela:'Tempo de tela'}[k]||'Passeios e atividades'};open_(sRegs)},
  logde:v=>{const de=sheet;A.log(v);volta=de;redraw()},voltar:()=>{const v=volta;volta=null;open_(v||sRegs)},guardaf:()=>{D.fm=!fmOn(D);redraw()},
  semcapa:()=>open_(sSem),buscacapa:()=>buscarCapas(true),capade:v=>tirarFoto(()=>F(v)),
  nfcapa:()=>tirarFoto(()=>NF?.x,()=>{const n=NF;NF=null;n.ok(n.x)}),faltacapa:v=>{const x=NF.falta[+v];tirarFoto(()=>x,()=>{addFilm(x,NF.cat);save();NF.falta=NF.falta.filter(y=>y!==x);if(NF.falta.length)redraw();else close_(()=>toast('Todos os filmes entraram.'))})},

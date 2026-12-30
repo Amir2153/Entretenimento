@@ -1,5 +1,5 @@
 'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.3';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.4';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

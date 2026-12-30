@@ -48,8 +48,7 @@ O GitHub Pages publica a raiz da branch `main`: `index.html`, `sw.js`, `manifest
 ## Regras
 
 - O repositório é público: nunca coloque nele, nem nestes arquivos, nomes da família, endereço do banco, link secreto, chaves ou backups.
-- Junte 10 pedidos por versão. Ao chegar a 10, pergunte "Chegou a 10 itens, devo começar a versão nova?" e só construa depois do sim.
-- Informe a contagem a cada pedido novo e anote-o no `STATUS.md`.
+- **Mudanças e publicação:** anotar cada pedido em `mudanças.md`, sem construir, e informar a contagem. Quando o dono do app mandar subir a atualização, fazer tudo sem perguntar de novo: construir, testar, corrigir os erros, enviar ao GitHub, conferir no ar e corrigir o que falhar. Se um erro não tiver correção ou houver risco de perder dados, não publicar e avisar. No fim, listar na conversa as mudanças que subiram, tirá-las de `mudanças.md` e registrá-las no `STATUS.md`.
 - Uma conversa por tarefa.
 - Textos em português do Brasil. Tudo por botões, com pouca digitação.
 - Layout próprio para celular e para computador.

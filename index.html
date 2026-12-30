@@ -276,7 +276,7 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
 <div id="toast"></div>
 <noscript>Este app precisa de JavaScript.</noscript>
 <script>'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.3';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.4';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -441,7 +441,9 @@ async function readText(file){const b=await file.arrayBuffer();try{return new Te
    O endereço do banco e a chave ficam só no link secreto, nunca no código. */
 const LKEY='entretenimento.link',SKEY='entretenimento.sinc',COLS=['people','types','cats','games','films','logs'],LOCAL=['tema','ultBackup','inicio'];
 const REGRAS='{"rules":{"f":{"$k":{".read":"$k.length >= 24",".write":"$k.length >= 24"}}}}';
-let LK=null,sh={},pend={},es=null,live=false,sy={st:'',at:0,err:''},ft=0,rt=0,flying=false;
+let LK=null,sh={},pend={},es=null,live=false,sy={st:'',at:0,err:''},ft=0,rt=0,flying=false,visto=0;
+// código curto do grupo: aparelhos com o mesmo código estão espelhados (não revela o link)
+const grupo=()=>LK?hash('grupo:'+LK.k).slice(-4).toUpperCase():'';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const syStore=()=>{try{localStorage.setItem(SKEY,JSON.stringify({sh,pend}))}catch(e){}};
 const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
@@ -467,9 +469,10 @@ function syncMark(){if(!LK)return;const r=recs(S),t=Date.now();let d=false;
 const node=()=>LK.u+'/f/'+LK.k;
 async function flush(keep){
  if(!LK||!live||flying)return;const my=LK,r=recs(S),ks=Object.keys(pend).filter(k=>pend[k][0]==='x'?!r.has(k):r.has(k)).slice(0,150);if(!ks.length)return;
- flying=true;let ok=false;const body={},sent={};
+ flying=true;let ok=false;const my_=my,body={},sent={};
  for(const k of ks){const j=r.get(k);sent[k]=j===undefined?'x':hash(j);body[k]=j===undefined?{t:pend[k][1],x:1}:{t:pend[k][1],d:j}}
- try{const q=await fetch(node()+'.json?print=silent',{method:'PATCH',body:JSON.stringify(body),keepalive:keep===true});ok=q.ok;if(!ok)sErr(q.status)}catch(e){}
+ try{const txt=JSON.stringify(body),vivo=keep===true&&txt.length<60000; // o navegador recusa envio grande ao fechar
+  const q=await fetch(node()+'.json?print=silent',{method:'PATCH',body:txt,keepalive:vivo,signal:vivo?undefined:AbortSignal.timeout(20000)});ok=q.ok;if(!ok)sErr(q.status)}catch(e){}
  flying=false;if(my!==LK)return;
  if(ok){for(const k of ks){if(sent[k]==='x')delete sh[k];else sh[k]=sent[k];if(pend[k]?.[0]===sent[k])delete pend[k]}sy={st:'on',at:Date.now(),err:''};syStore();syncMark();sDraw()}
  else{clearTimeout(ft);ft=setTimeout(flush,15000)}}
@@ -488,8 +491,9 @@ function applyRemote(map,full){
 function sErr(st){sy={...sy,st:'err',err:st===401||st===403?'O banco recusou o acesso. Confira se as regras foram publicadas.':st===404?'Não encontrei esse banco. Confira o endereço.':'Sem conexão com o banco. O app continua funcionando e envia depois.'};sDraw()}
 const sDraw=()=>{const e=$('#syst');if(e)e.innerHTML=syTxt()};
 function connect(){
- if(!LK||es||document.hidden)return;clearTimeout(rt);const my=es=new EventSource(node()+'.json');
- const got=(e,full)=>{if(es!==my)return;let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o)return;
+ if(!LK||es||document.hidden)return;clearTimeout(rt);const my=es=new EventSource(node()+'.json');visto=Date.now();
+ my.addEventListener('keep-alive',()=>{visto=Date.now()});
+ const got=(e,full)=>{if(es!==my)return;visto=Date.now();let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o)return;
   let m=o.path==='/'?o.data||{}:{[o.path.split('/')[1]]:o.path.split('/').length>2?undefined:o.data};if(o.path.split('/').length>2)return;
   live=true;const all=full&&o.path==='/',n=applyRemote(m,all);sy={st:'on',at:Date.now(),err:''};sDraw();
   if(n&&!sheet&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))render();if(all)flush()};
@@ -497,6 +501,9 @@ function connect(){
  my.addEventListener('cancel',()=>{sErr(401);disconnect()});
  my.onerror=()=>{if(es!==my)return;live=false;if(my.readyState===2){es=null;fetch(node()+'.json?shallow=true').then(r=>sErr(r.ok?0:r.status),()=>sErr(0));rt=setTimeout(connect,20000)}else if(sy.st!=='err')sErr(0)}}
 function disconnect(){es?.close();es=null;live=false;clearTimeout(rt)}
+function reconnect(){if(!LK)return;disconnect();sy={...sy,st:'',err:''};sDraw();connect()}
+// o banco manda sinal a cada 30 s; sem sinal, a conexão caiu calada (troca de rede no celular)
+setInterval(()=>{if(es&&!document.hidden&&Date.now()-visto>75000)reconnect()},20000);
 function unlink(){disconnect();clearTimeout(ft);LK=null;sh={};pend={};sy={st:'',at:0,err:''};localStorage.removeItem(LKEY);localStorage.removeItem(SKEY)}
 const dbUrl=s=>{s=String(s||'').trim().replace(/^(?!https?:)/i,'https://');try{const u=new URL(s);return/^[a-z0-9-]+(\.[a-z0-9-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u.hostname)?'https://'+u.hostname.toLowerCase():/^(localhost|127\.0\.0\.1)$/.test(u.hostname)?u.origin:''}catch(e){return''}};
 const b64=s=>btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -521,9 +528,13 @@ async function join(lk,novo){
 const joinErr=e=>e.vazio?'Esse link não tem registros. Peça um link novo no aparelho principal.':e.aberto?'O banco está aberto para qualquer pessoa. Troque as regras pelas do passo 4 e publique.':e.status===401||e.status===403?'O banco recusou o acesso. Confira se as regras foram publicadas.':e.status===404?'Não encontrei esse banco. Confira o endereço.':navigator.onLine?'O banco não respondeu. Confira o endereço e tente de novo.':'Você está sem internet.';
 /* telas */
 let ne='',nl=null,joining=false;
-const syTxt=()=>{const n=Object.keys(pend).length;return sy.st==='err'?`<b>⚠ ${esc(sy.err)}</b>`:sy.st==='on'?(n?`Enviando ${pl(n,'mudança','mudanças')}…`:'✓ Tudo igual em todos os aparelhos'):'Conectando…'};
+const syHora=()=>sy.at?` · conferido às ${new Date(sy.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'';
+const syTxt=()=>{const n=Object.keys(pend).length;return sy.st==='err'?`<b>⚠ ${esc(sy.err)}</b>`:sy.st==='on'?(n?`Enviando ${pl(n,'mudança','mudanças')}…`:'✓ Este aparelho está em dia'+syHora()):'Conectando…'};
 function sSync(){
- if(LK)return{bk:1,t:'Usar em vários aparelhos',b:`<div class="card" id="syst" style="margin-bottom:18px" aria-live="polite">${syTxt()}</div><p style="margin-bottom:14px">Envie este link para o outro celular ou para o computador e abra lá. Depois, no celular, instale pelo menu do Chrome em <b>Adicionar à tela inicial</b>.</p>
+ if(LK)return{bk:1,t:'Usar em vários aparelhos',b:`<div class="card" id="syst" style="margin-bottom:12px;padding:14px 16px" aria-live="polite">${syTxt()}</div>
+ <div class="card" style="margin-bottom:12px;padding:14px 16px"><div class="mut sm">Código do grupo</div><div class="big num">${grupo()}</div><div class="mut sm">${pl(S.logs.length,'registro','registros')} · ${pl(S.films.length,'filme','filmes')} · ${pl(S.games.length,'jogo','jogos')}</div></div>
+ <p class="mut sm" style="margin-bottom:14px">Os aparelhos espelhados mostram o <b>mesmo código</b>. Se o código for diferente, envie o link daqui e abra no outro aparelho: os registros dele são somados, sem apagar nada.</p>
+ <button class="btn w" style="margin-bottom:18px" ${a('lksync')}>Sincronizar agora</button><p style="margin-bottom:14px">Envie este link para o outro celular ou para o computador e abra lá. Depois, no celular, instale pelo menu do Chrome em <b>Adicionar à tela inicial</b>.</p>
  <div class="btns one">${navigator.share?`<button class="btn p" ${a('lkshare')}>Enviar o link</button>`:''}<button class="btn ${navigator.share?'':'p'}" ${a('lkcopy')}>Copiar o link</button></div><p class="mut sm" style="margin:14px 0 28px">Quem tiver o link vê e altera tudo. Mande só para a família.</p><button class="btn d w" ${a('unlink')}>Parar de sincronizar neste aparelho</button>`};
  return{bk:1,t:'Usar em vários aparelhos',b:`<p style="margin-bottom:14px">Os registros ficam iguais nos celulares e no computador, por um banco gratuito do Google. Faça isto uma vez, em um só aparelho; os outros entram pelo link.</p>
  <ol style="padding-left:22px;margin:0 0 18px;display:grid;gap:8px"><li>Abra <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> e crie um projeto.</li><li>No menu, abra <b>Realtime Database</b> e crie o banco no <b>modo bloqueado</b>.</li><li>Na aba <b>Regras</b>, apague tudo.</li><li>Cole estas regras e toque em <b>Publicar</b>.<br><button class="btn" style="margin-top:8px" ${a('rulescopy')}>Copiar as regras</button></li><li>Na aba <b>Dados</b>, copie o endereço do banco e cole aqui.</li></ol>
@@ -531,6 +542,7 @@ function sSync(){
 function sJoin(){return{t:'Entrar no app da família',b:`<p style="margin-bottom:14px">Este aparelho vai mostrar os mesmos registros dos outros.</p>${S.ready&&(S.logs.length||S.films.length)?`<div class="note"><span>O que já está aqui (${pl(S.logs.length,'registro','registros')}, ${pl(S.films.length,'filme','filmes')}) será somado aos da família, sem repetir.</span></div>`:''}`,f:`<button class="btn p w" ${joining?'disabled':''} ${a('dojoin')}>${joining?'Conectando…':'Entrar'}</button>`}}
 const copiar=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Não consegui copiar.')}};
 const syA={
+ lksync:()=>{reconnect();toast('Conferindo com os outros aparelhos…')},
  rulescopy:()=>copiar(REGRAS,'Regras copiadas.'),lkcopy:()=>copiar(linkUrl(),'Link copiado.'),
  lkshare:()=>navigator.share({title:'Entretenimento',text:'Nosso app de entretenimento',url:linkUrl()}).catch(()=>{}),
  unlink:()=>{unlink();redraw();toast('Este aparelho não sincroniza mais. Os dados continuam aqui.')},
@@ -873,9 +885,11 @@ function buckets(A,B){const p=V.per,o=[];
   if(p==='ano'||nM<=12)for(let i=0;i<(p==='ano'?12:nM);i++){const s=new Date(a0.getFullYear(),a0.getMonth()+i,1),e=new Date(a0.getFullYear(),a0.getMonth()+i+1,1);o.push([p==='ano'?MS[i][0].toUpperCase():MS[s.getMonth()],iso(s),iso(e),`${cap(MS[s.getMonth()])} ${s.getFullYear()}`])}
   else for(let y=a0.getFullYear();y<=b0.getFullYear();y++)o.push([''+y,`${y}-01-01`,`${y+1}-01-01`,''+y])}
  return o}
-function chart(t,L,f,fmt,A,B){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
+let CH=[]; // barras do gráfico na tela, para abrir os registros de cada uma
+function chart(t,L,f,fmt,A,B,q){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
  const mx=R.reduce((b,r)=>r.v>b.v?r:b,R[0]);
- return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
+ CH=R.map(r=>({a:r.x<A?A:r.x,b:r.y>B?B:r.y,lab:r.full,v:r.v,...q}));
+ return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}${mx.v?'<div class="mut sm">Toque em uma barra para ver os registros.</div>':''}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
 const tile=(v,l,r)=>r?`<button ${a('regs',r)}><span class="big num">${v}</span><span class="mut sm">${l.replace(/ (\S+)$/,'&nbsp;$1')}&nbsp;›</span></button>`:`<div><div class="big num">${v}</div><div class="mut sm">${l}</div></div>`;
 const perP=(L,f=l=>l.min)=>[...S.people.map(p=>p.id),'visit'].map(id=>({id,n:pname(id),ic:pawn(pcol(id)),v:sum(L.filter(l=>l.people.includes(id)),f)})).filter(r=>r.v>0||(r.id!=='visit'&&people().some(p=>p.id===r.id)));
 function topo(L,k,f=()=>1,n=8){const m=new Map();for(const l of L){const key=norm(k(l));if(!key)continue;const e=m.get(key)||{n:k(l),v:0};e.v+=f(l);m.set(key,e)}return[...m.values()].sort((x,y)=>y.v-x.v).slice(0,n)}
@@ -892,28 +906,28 @@ function vStats(){
  h+=`<div class="bar1"><div class="seg">${[['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div><div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div></div>`;
  const conta=(M,f)=>bars(topo(M,f),v=>v+'×');
  if(V.st==='geral'){const tl=L.filter(l=>T(l.type).tela);
-  return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda')+tile(L.length,L.length===1?'atividade':'atividades')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),
-   chart('Tempo de tela',tl,l=>l.min,hm,A,B),box('Tempo de tela por pessoa',tl.length?bars(perP(tl),hm):''),
+  return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento','tudo')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda','tela')+tile(L.length,L.length===1?'atividade':'atividades','tudo')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),
+   chart('Tempo de tela',tl,l=>l.min,hm,A,B,{k:TODOS,tela:1,t:'Tempo de tela'}),box('Tempo de tela por pessoa',tl.length?bars(perP(tl),hm):''),
    box('Tempo por atividade',L.length?bars(S.types.map(t=>({n:t.name,ic:esc(t.icon),v:sum(L.filter(l=>l.type===t.id),l=>l.min),q:L.filter(l=>l.type===t.id).length})).filter(r=>r.q).sort((x,y)=>y.v-x.v),(v,r)=>`${hm(v)} · ${r.q}×`):''))}
  if(V.st==='filmes'){const M=K('filme'),ci=M.filter(l=>l.type==='cinema').length,best=new Map(),gen=new Map(),vis=seen().length;
   M.filter(l=>l.rate).sort((x,y)=>y.rate-x.rate).forEach(l=>{const k=norm(l.title);if(!best.has(k))best.set(k,{n:l.title,v:l.rate,max:5})});
   M.forEach(l=>(F(l.filmId)?.genres||[]).forEach(g=>gen.set(g,(gen.get(g)||0)+1)));
   return h+dash(tile(M.length,M.length===1?'filme assistido':'filmes assistidos','filme')+tile(hm(sum(M,l=>l.min)),'de tela com filmes','filme')+tile(dec(M.length/wk),'por semana, em média','filme')+(ci?tile(ci,'no cinema','filme/cinema'):tile(M.length,'em casa','filme')),
-   chart('Frequência',M,()=>1,un(['filme','filmes']),A,B),
+   chart('Frequência',M,()=>1,un(['filme','filmes']),A,B,{k:['filme'],t:'Filmes assistidos'}),
    M.length?box('Mais assistidos',conta(M,l=>l.title||'')):vis?box('Já assistidos',`<p class="mut">${pl(vis,'filme está marcado','filmes estão marcados')} como já assistido, sem data. Os painéis contam só os registros com data, feitos no botão +.</p>`):'',
    M.length?box('Tempo por pessoa',bars(perP(M),hm)):'',best.size?box('Mais bem avaliados',bars([...best.values()].slice(0,8),v=>'★ '+v)):'',
    gen.size?box('Gêneros',bars([...gen].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v).slice(0,8),v=>v+'×')):'')}
  if(V.st==='jogos'){const M=K('jogo'),R=rot();
   return h+dash(tile(M.length,M.length===1?'partida':'partidas','jogo')+tile(hm(sum(M,l=>l.min)),'à mesa','jogo')+tile(new Set(M.map(l=>norm(l.title))).size,'jogos diferentes','jogo')+tile(R.filter(g=>!lastPlay(g)).length,'ainda não jogados'),
-   chart('Partidas',M,()=>1,un(['partida','partidas']),A,B),M.length?box('Mais jogados',conta(M,l=>l.title||'')):'',
+   chart('Partidas',M,()=>1,un(['partida','partidas']),A,B,{k:['jogo'],t:'Partidas'}),M.length?box('Mais jogados',conta(M,l=>l.title||'')):'',
    R.length?box('Há mais tempo sem jogar',R.slice(0,5).map(g=>`<button class="row" ${a('game',g.id)}><span class="g"><b>${esc(g.name)}</b><span class="mut sm">${lastPlay(g)?'última vez: '+fd(lastPlay(g)):'ainda não jogado'}</span></span></button>`).join(''),'','fl'):'',
    vitorias(M).length?box('Quem mais venceu',bars(vitorias(M),v=>pl(v,'vitória','vitórias'))):'',M.length?box('Partidas por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
  if(V.st==='video'){const M=K('video'),r=limRows(videoWeek());
   return h+dash(tile(hm(sum(M,l=>l.min)),'total da família','video')+tile(hm(sum(M,l=>l.min)/wk),'por semana, em média','video')+tile(M.length,M.length===1?'sessão':'sessões','video')+tile(M.length?hm(sum(M,l=>l.min)/M.length):'0 min','por sessão, em média','video'),
-   chart('Tempo de videogame',M,l=>l.min,hm,A,B),box('Limite desta semana',r.length?bars(r,limFmt,1):'<p class="mut">Nenhum limite definido.</p>',`<button class="link" ${a('limits')}>${r.length?'Ajustar':'Definir'}</button>`),M.length?box('Tempo por pessoa',bars(perP(M),hm)):'')}
+   chart('Tempo de videogame',M,l=>l.min,hm,A,B,{k:['video'],t:'Videogame'}),box('Limite desta semana',r.length?bars(r,limFmt,1):'<p class="mut">Nenhum limite definido.</p>',`<button class="link" ${a('limits')}>${r.length?'Ajustar':'Definir'}</button>`),M.length?box('Tempo por pessoa',bars(perP(M),hm)):'')}
  const M=L.filter(l=>['passeio','outro'].includes(kindOf(l)));
  return h+dash(tile(M.length,M.length===1?'passeio':'passeios','passeio,outro')+tile(hm(sum(M,l=>l.min)),'de passeio','passeio,outro')+tile(new Set(M.map(l=>norm(l.title||T(l.type).name))).size,'lugares diferentes','passeio,outro')+tile(dec(M.length/wk),'por semana, em média','passeio,outro'),
-  chart('Frequência',M,()=>1,v=>v+'×',A,B),M.length?box('Lugares e atividades',conta(M,l=>l.title||T(l.type).name)):'',M.length?box('Por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
+  chart('Frequência',M,()=>1,v=>v+'×',A,B,{k:['passeio','outro'],t:'Passeios e atividades'}),M.length?box('Lugares e atividades',conta(M,l=>l.title||T(l.type).name)):'',M.length?box('Por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
 
 /* ---------- registrar ---------- */
 let D=null;
@@ -1218,7 +1232,8 @@ function sGame(){const g=G(gid);if(!g)return{t:'Jogo',b:''};const L=S.logs.filte
 
 /* ---------- painéis: lista dos registros atrás de cada número ---------- */
 let RG=null,volta=null;
-const regsDe=()=>{const L=S.logs.filter(l=>inR(l,RG.a,RG.b)&&RG.k.includes(kindOf(l))&&(!RG.f||l.type===RG.f));return L.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0))};
+const TODOS=['filme','jogo','video','passeio','outro'];
+const regsDe=()=>{const L=S.logs.filter(l=>inR(l,RG.a,RG.b)&&RG.k.includes(kindOf(l))&&(!RG.f||l.type===RG.f)&&(!RG.tela||T(l.type).tela));return L.sort((x,y)=>x.date<y.date?1:x.date>y.date?-1:(y.at||0)-(x.at||0))};
 function sRegs(){const L=regsDe();return{full:1,t:RG.t,b:`<p class="mut" style="margin-bottom:12px">${esc(RG.lab)}: ${pl(L.length,'registro','registros')}, ${hm(sum(L,l=>l.min))}. Toque para corrigir.</p>${L.length?`<div class="list">${L.map(l=>{const f=F(l.filmId);return logRow(l).replace('data-a="log"','data-a="logde"')}).join('')}</div>`:empty('Nada neste período.')}`}}
 
 /* ---------- filme precisa de capa ---------- */
@@ -1250,7 +1265,7 @@ const jgA={
  gedit:v=>{if(v)gid=v;open_(sGEdit)},game1:()=>{const g=G(gid);if(g&&g.min&&!g.pmax)g.sd=1;save();open_(sGame)},
  trocaj:d=>{const q=rot(),p=gamePlan(60).find(x=>x.date===d);if(q.length<2)return toast('Cadastre outro jogo para poder trocar.');const n=q[(q.indexOf(p.g)+1)%q.length];S.plan[d]=n.id;for(const k in S.plan)if(k<today())delete S.plan[k];save();render()},
  coop:v=>{if(v){D.coop=v;delete D.res}else delete D.coop;redraw()},resp:v=>{(D.res??=[]).push({p:v,n:null});redraw()},resx:v=>{D.res=D.res.filter(r=>r.p!==v);redraw()},
- regs:v=>{const[k,f]=v.split('/'),[x,y,lab]=range();RG={a:x,b:y,lab,k:k.split(','),f:f||'',t:{filme:'Filmes assistidos',jogo:'Partidas',video:'Videogame'}[k]||'Passeios e atividades'};open_(sRegs)},
+ regs:v=>{const[k,f]=v.split('/'),[x,y,lab]=range(),geral=k==='tudo'||k==='tela';RG={a:x,b:y,lab,k:geral?TODOS:k.split(','),f:f||'',tela:k==='tela',t:{filme:'Filmes assistidos',jogo:'Partidas',video:'Videogame',tudo:'Todas as atividades',tela:'Tempo de tela'}[k]||'Passeios e atividades'};open_(sRegs)},
  logde:v=>{const de=sheet;A.log(v);volta=de;redraw()},voltar:()=>{const v=volta;volta=null;open_(v||sRegs)},guardaf:()=>{D.fm=!fmOn(D);redraw()},
  semcapa:()=>open_(sSem),buscacapa:()=>buscarCapas(true),capade:v=>tirarFoto(()=>F(v)),
  nfcapa:()=>tirarFoto(()=>NF?.x,()=>{const n=NF;NF=null;n.ok(n.x)}),faltacapa:v=>{const x=NF.falta[+v];tirarFoto(()=>x,()=>{addFilm(x,NF.cat);save();NF.falta=NF.falta.filter(y=>y!==x);if(NF.falta.length)redraw();else close_(()=>toast('Todos os filmes entraram.'))})},
@@ -1262,7 +1277,7 @@ const kinds={fila:'Entra na fila',guardar:'Fica guardado',visto:'Já assistido'}
 const tkinds={filme:'Filme',jogo:'Jogo com rodízio',video:'Só tempo',passeio:'Passeio',outro:'Outro'};
 const navr=(act,t,s,v)=>`<button class="row" ${a(act,v)}><span class="g"><b>${t}</b>${s?`<span class="mut sm">${s}</span>`:''}</span>${svg0('next')}</button>`;
 function sSet(){return{t:'Configurações',b:`<div class="list" style="margin-bottom:20px">
- ${navr('sub','Usar em vários aparelhos',LK?(sy.st==='err'?'⚠ '+esc(sy.err):'Ligado'):'Os mesmos registros nos celulares e no computador','sync')}
+ ${navr('sub','Usar em vários aparelhos',LK?(sy.st==='err'?'⚠ '+esc(sy.err):'Ligado · código '+grupo()):'Os mesmos registros nos celulares e no computador','sync')}
  ${navr('sub','Família',people().map(p=>esc(p.name)).join(', '),'people')}
  ${navr('sub','Categorias de filmes',pl(S.cats.length,'categoria','categorias'),'cats')}
  ${navr('sub','Tipos de atividade',pl(types().length,'tipo','tipos'),'types')}
@@ -1354,7 +1369,7 @@ const A={...syA,...pkA,...jgA,
  csvgo:()=>{snap();const it=I.items;if(I.kind==='jogo'){const[n]=addGames(it);save();return close_(()=>toast(`${pl(n,'jogo importado','jogos importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`,true))}
   if(I.prog)return;I.prog='Importando…';redraw();const my=I;importarFilmes(it,I.cat).then(R=>{if(!R)return;const{n,falta,er}=R;if(I!==my||!sheet)return;I=null;if(falta.length){NF={falta,er,cat:my.cat};return open_(sFalta)}
   close_(()=>{toast(n?`${pl(n,'filme importado','filmes importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`:`Os ${it.length} filmes já estavam na lista. Completei as capas e os dados que faltavam.`,true);if(S.films.some(semDados)){V.films='lib';V.cat='';if(tab==='films')render()}})})},
- st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=V.sel===+v?null:+v;render()},
+ st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
  hty:v=>{V.hist=v;V.hn=40;render()},more:()=>{V.hn+=60;render()},hist:()=>{V.st='hist';go('stats')},
  settings:()=>{famLog=false;open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
  gday:v=>{v=+v;const d=S.set.diasJogo;S.set.diasJogo=d.includes(v)?d.filter(x=>x!==v):[...d,v];save();redraw()},wst:v=>{S.set.inicioSemana=+v;save();redraw()},tema:v=>{S.set.tema=v;save();render();redraw()},
@@ -1391,7 +1406,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});
 const shared=new URLSearchParams(location.search),hash0=location.hash;LK=lsGet(LKEY,null);{const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}
-history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',connect);
+history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',reconnect);
 addEventListener('hashchange',()=>{const h=location.hash;if(!/familia=/.test(h))return;history.replaceState(history.state||{tab},'',location.pathname);openLink(h)});
 // "Compartilhar" do Android: link do IMDb vira pesquisa de filme, link do Compara Jogos vira jogo
 {const t=['title','text','url'].map(k=>shared.get(k)||'').join(' ').trim(),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);

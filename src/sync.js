@@ -3,7 +3,9 @@
    O endereço do banco e a chave ficam só no link secreto, nunca no código. */
 const LKEY='entretenimento.link',SKEY='entretenimento.sinc',COLS=['people','types','cats','games','films','logs'],LOCAL=['tema','ultBackup','inicio'];
 const REGRAS='{"rules":{"f":{"$k":{".read":"$k.length >= 24",".write":"$k.length >= 24"}}}}';
-let LK=null,sh={},pend={},es=null,live=false,sy={st:'',at:0,err:''},ft=0,rt=0,flying=false;
+let LK=null,sh={},pend={},es=null,live=false,sy={st:'',at:0,err:''},ft=0,rt=0,flying=false,visto=0;
+// código curto do grupo: aparelhos com o mesmo código estão espelhados (não revela o link)
+const grupo=()=>LK?hash('grupo:'+LK.k).slice(-4).toUpperCase():'';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const syStore=()=>{try{localStorage.setItem(SKEY,JSON.stringify({sh,pend}))}catch(e){}};
 const hash=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
@@ -29,9 +31,10 @@ function syncMark(){if(!LK)return;const r=recs(S),t=Date.now();let d=false;
 const node=()=>LK.u+'/f/'+LK.k;
 async function flush(keep){
  if(!LK||!live||flying)return;const my=LK,r=recs(S),ks=Object.keys(pend).filter(k=>pend[k][0]==='x'?!r.has(k):r.has(k)).slice(0,150);if(!ks.length)return;
- flying=true;let ok=false;const body={},sent={};
+ flying=true;let ok=false;const my_=my,body={},sent={};
  for(const k of ks){const j=r.get(k);sent[k]=j===undefined?'x':hash(j);body[k]=j===undefined?{t:pend[k][1],x:1}:{t:pend[k][1],d:j}}
- try{const q=await fetch(node()+'.json?print=silent',{method:'PATCH',body:JSON.stringify(body),keepalive:keep===true});ok=q.ok;if(!ok)sErr(q.status)}catch(e){}
+ try{const txt=JSON.stringify(body),vivo=keep===true&&txt.length<60000; // o navegador recusa envio grande ao fechar
+  const q=await fetch(node()+'.json?print=silent',{method:'PATCH',body:txt,keepalive:vivo,signal:vivo?undefined:AbortSignal.timeout(20000)});ok=q.ok;if(!ok)sErr(q.status)}catch(e){}
  flying=false;if(my!==LK)return;
  if(ok){for(const k of ks){if(sent[k]==='x')delete sh[k];else sh[k]=sent[k];if(pend[k]?.[0]===sent[k])delete pend[k]}sy={st:'on',at:Date.now(),err:''};syStore();syncMark();sDraw()}
  else{clearTimeout(ft);ft=setTimeout(flush,15000)}}
@@ -50,8 +53,9 @@ function applyRemote(map,full){
 function sErr(st){sy={...sy,st:'err',err:st===401||st===403?'O banco recusou o acesso. Confira se as regras foram publicadas.':st===404?'Não encontrei esse banco. Confira o endereço.':'Sem conexão com o banco. O app continua funcionando e envia depois.'};sDraw()}
 const sDraw=()=>{const e=$('#syst');if(e)e.innerHTML=syTxt()};
 function connect(){
- if(!LK||es||document.hidden)return;clearTimeout(rt);const my=es=new EventSource(node()+'.json');
- const got=(e,full)=>{if(es!==my)return;let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o)return;
+ if(!LK||es||document.hidden)return;clearTimeout(rt);const my=es=new EventSource(node()+'.json');visto=Date.now();
+ my.addEventListener('keep-alive',()=>{visto=Date.now()});
+ const got=(e,full)=>{if(es!==my)return;visto=Date.now();let o;try{o=JSON.parse(e.data)}catch(x){return}if(!o)return;
   let m=o.path==='/'?o.data||{}:{[o.path.split('/')[1]]:o.path.split('/').length>2?undefined:o.data};if(o.path.split('/').length>2)return;
   live=true;const all=full&&o.path==='/',n=applyRemote(m,all);sy={st:'on',at:Date.now(),err:''};sDraw();
   if(n&&!sheet&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))render();if(all)flush()};
@@ -59,6 +63,9 @@ function connect(){
  my.addEventListener('cancel',()=>{sErr(401);disconnect()});
  my.onerror=()=>{if(es!==my)return;live=false;if(my.readyState===2){es=null;fetch(node()+'.json?shallow=true').then(r=>sErr(r.ok?0:r.status),()=>sErr(0));rt=setTimeout(connect,20000)}else if(sy.st!=='err')sErr(0)}}
 function disconnect(){es?.close();es=null;live=false;clearTimeout(rt)}
+function reconnect(){if(!LK)return;disconnect();sy={...sy,st:'',err:''};sDraw();connect()}
+// o banco manda sinal a cada 30 s; sem sinal, a conexão caiu calada (troca de rede no celular)
+setInterval(()=>{if(es&&!document.hidden&&Date.now()-visto>75000)reconnect()},20000);
 function unlink(){disconnect();clearTimeout(ft);LK=null;sh={};pend={};sy={st:'',at:0,err:''};localStorage.removeItem(LKEY);localStorage.removeItem(SKEY)}
 const dbUrl=s=>{s=String(s||'').trim().replace(/^(?!https?:)/i,'https://');try{const u=new URL(s);return/^[a-z0-9-]+(\.[a-z0-9-]+)?\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u.hostname)?'https://'+u.hostname.toLowerCase():/^(localhost|127\.0\.0\.1)$/.test(u.hostname)?u.origin:''}catch(e){return''}};
 const b64=s=>btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -83,9 +90,13 @@ async function join(lk,novo){
 const joinErr=e=>e.vazio?'Esse link não tem registros. Peça um link novo no aparelho principal.':e.aberto?'O banco está aberto para qualquer pessoa. Troque as regras pelas do passo 4 e publique.':e.status===401||e.status===403?'O banco recusou o acesso. Confira se as regras foram publicadas.':e.status===404?'Não encontrei esse banco. Confira o endereço.':navigator.onLine?'O banco não respondeu. Confira o endereço e tente de novo.':'Você está sem internet.';
 /* telas */
 let ne='',nl=null,joining=false;
-const syTxt=()=>{const n=Object.keys(pend).length;return sy.st==='err'?`<b>⚠ ${esc(sy.err)}</b>`:sy.st==='on'?(n?`Enviando ${pl(n,'mudança','mudanças')}…`:'✓ Tudo igual em todos os aparelhos'):'Conectando…'};
+const syHora=()=>sy.at?` · conferido às ${new Date(sy.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'';
+const syTxt=()=>{const n=Object.keys(pend).length;return sy.st==='err'?`<b>⚠ ${esc(sy.err)}</b>`:sy.st==='on'?(n?`Enviando ${pl(n,'mudança','mudanças')}…`:'✓ Este aparelho está em dia'+syHora()):'Conectando…'};
 function sSync(){
- if(LK)return{bk:1,t:'Usar em vários aparelhos',b:`<div class="card" id="syst" style="margin-bottom:18px" aria-live="polite">${syTxt()}</div><p style="margin-bottom:14px">Envie este link para o outro celular ou para o computador e abra lá. Depois, no celular, instale pelo menu do Chrome em <b>Adicionar à tela inicial</b>.</p>
+ if(LK)return{bk:1,t:'Usar em vários aparelhos',b:`<div class="card" id="syst" style="margin-bottom:12px;padding:14px 16px" aria-live="polite">${syTxt()}</div>
+ <div class="card" style="margin-bottom:12px;padding:14px 16px"><div class="mut sm">Código do grupo</div><div class="big num">${grupo()}</div><div class="mut sm">${pl(S.logs.length,'registro','registros')} · ${pl(S.films.length,'filme','filmes')} · ${pl(S.games.length,'jogo','jogos')}</div></div>
+ <p class="mut sm" style="margin-bottom:14px">Os aparelhos espelhados mostram o <b>mesmo código</b>. Se o código for diferente, envie o link daqui e abra no outro aparelho: os registros dele são somados, sem apagar nada.</p>
+ <button class="btn w" style="margin-bottom:18px" ${a('lksync')}>Sincronizar agora</button><p style="margin-bottom:14px">Envie este link para o outro celular ou para o computador e abra lá. Depois, no celular, instale pelo menu do Chrome em <b>Adicionar à tela inicial</b>.</p>
  <div class="btns one">${navigator.share?`<button class="btn p" ${a('lkshare')}>Enviar o link</button>`:''}<button class="btn ${navigator.share?'':'p'}" ${a('lkcopy')}>Copiar o link</button></div><p class="mut sm" style="margin:14px 0 28px">Quem tiver o link vê e altera tudo. Mande só para a família.</p><button class="btn d w" ${a('unlink')}>Parar de sincronizar neste aparelho</button>`};
  return{bk:1,t:'Usar em vários aparelhos',b:`<p style="margin-bottom:14px">Os registros ficam iguais nos celulares e no computador, por um banco gratuito do Google. Faça isto uma vez, em um só aparelho; os outros entram pelo link.</p>
  <ol style="padding-left:22px;margin:0 0 18px;display:grid;gap:8px"><li>Abra <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> e crie um projeto.</li><li>No menu, abra <b>Realtime Database</b> e crie o banco no <b>modo bloqueado</b>.</li><li>Na aba <b>Regras</b>, apague tudo.</li><li>Cole estas regras e toque em <b>Publicar</b>.<br><button class="btn" style="margin-top:8px" ${a('rulescopy')}>Copiar as regras</button></li><li>Na aba <b>Dados</b>, copie o endereço do banco e cole aqui.</li></ol>
@@ -93,6 +104,7 @@ function sSync(){
 function sJoin(){return{t:'Entrar no app da família',b:`<p style="margin-bottom:14px">Este aparelho vai mostrar os mesmos registros dos outros.</p>${S.ready&&(S.logs.length||S.films.length)?`<div class="note"><span>O que já está aqui (${pl(S.logs.length,'registro','registros')}, ${pl(S.films.length,'filme','filmes')}) será somado aos da família, sem repetir.</span></div>`:''}`,f:`<button class="btn p w" ${joining?'disabled':''} ${a('dojoin')}>${joining?'Conectando…':'Entrar'}</button>`}}
 const copiar=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(e){toast('Não consegui copiar.')}};
 const syA={
+ lksync:()=>{reconnect();toast('Conferindo com os outros aparelhos…')},
  rulescopy:()=>copiar(REGRAS,'Regras copiadas.'),lkcopy:()=>copiar(linkUrl(),'Link copiado.'),
  lkshare:()=>navigator.share({title:'Entretenimento',text:'Nosso app de entretenimento',url:linkUrl()}).catch(()=>{}),
  unlink:()=>{unlink();redraw();toast('Este aparelho não sincroniza mais. Os dados continuam aqui.')},

@@ -116,9 +116,11 @@ function buckets(A,B){const p=V.per,o=[];
   if(p==='ano'||nM<=12)for(let i=0;i<(p==='ano'?12:nM);i++){const s=new Date(a0.getFullYear(),a0.getMonth()+i,1),e=new Date(a0.getFullYear(),a0.getMonth()+i+1,1);o.push([p==='ano'?MS[i][0].toUpperCase():MS[s.getMonth()],iso(s),iso(e),`${cap(MS[s.getMonth()])} ${s.getFullYear()}`])}
   else for(let y=a0.getFullYear();y<=b0.getFullYear();y++)o.push([''+y,`${y}-01-01`,`${y+1}-01-01`,''+y])}
  return o}
-function chart(t,L,f,fmt,A,B){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
+let CH=[]; // barras do gráfico na tela, para abrir os registros de cada uma
+function chart(t,L,f,fmt,A,B,q){const R=buckets(A,B).map(([s,x,y,full])=>({s,full,x,y,v:sum(L.filter(l=>inR(l,x,y)),f)})),m=Math.max(1,...R.map(r=>r.v)),k=V.sel!=null&&R[V.sel]?V.sel:null;
  const mx=R.reduce((b,r)=>r.v>b.v?r:b,R[0]);
- return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
+ CH=R.map(r=>({a:r.x<A?A:r.x,b:r.y>B?B:r.y,lab:r.full,v:r.v,...q}));
+ return box(t,`<div class="cv">${k!=null?`<b>${esc(R[k].full)}:</b> ${fmt(R[k].v)}`:mx.v?`Maior: ${fmt(mx.v)}, ${esc(mx.full)}`:'Nada registrado neste período'}${mx.v?'<div class="mut sm">Toque em uma barra para ver os registros.</div>':''}</div><div class="cols">${R.map((r,i)=>`<button class="${r.v?'':'z'} ${k===i?'on':''}" ${a('col',i)} title="${esc(r.full)}: ${fmt(r.v)}" aria-label="${esc(r.full)}: ${fmt(r.v)}"><i style="height:${r.v/m*100}%"></i>${r.s}</button>`).join('')}</div>`)}
 const tile=(v,l,r)=>r?`<button ${a('regs',r)}><span class="big num">${v}</span><span class="mut sm">${l.replace(/ (\S+)$/,'&nbsp;$1')}&nbsp;›</span></button>`:`<div><div class="big num">${v}</div><div class="mut sm">${l}</div></div>`;
 const perP=(L,f=l=>l.min)=>[...S.people.map(p=>p.id),'visit'].map(id=>({id,n:pname(id),ic:pawn(pcol(id)),v:sum(L.filter(l=>l.people.includes(id)),f)})).filter(r=>r.v>0||(r.id!=='visit'&&people().some(p=>p.id===r.id)));
 function topo(L,k,f=()=>1,n=8){const m=new Map();for(const l of L){const key=norm(k(l));if(!key)continue;const e=m.get(key)||{n:k(l),v:0};e.v+=f(l);m.set(key,e)}return[...m.values()].sort((x,y)=>y.v-x.v).slice(0,n)}
@@ -135,28 +137,28 @@ function vStats(){
  h+=`<div class="bar1"><div class="seg">${[['semana','Semana'],['mes','Mês'],['ano','Ano'],['tudo','Tudo']].map(([k,t])=>`<button class="${V.per===k?'on':''}" aria-pressed="${V.per===k}" ${a('per',k)}>${t}</button>`).join('')}</div><div class="per">${V.per==='tudo'?'':`<button class="ib" ${a('off',-1)} aria-label="Período anterior">${svg('back')}</button>`}<b>${esc(lab)}</b>${V.per==='tudo'?'':`<button class="ib" ${a('off',1)} aria-label="Próximo período" ${V.off>=0?'disabled style="opacity:.25"':''}>${svg('next')}</button>`}</div></div>`;
  const conta=(M,f)=>bars(topo(M,f),v=>v+'×');
  if(V.st==='geral'){const tl=L.filter(l=>T(l.type).tela);
-  return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda')+tile(L.length,L.length===1?'atividade':'atividades')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),
-   chart('Tempo de tela',tl,l=>l.min,hm,A,B),box('Tempo de tela por pessoa',tl.length?bars(perP(tl),hm):''),
+  return h+dash(tile(hm(sum(L,l=>l.min)),'de entretenimento','tudo')+tile(hm(sum(tl,l=>l.min)),'de tela, família toda','tela')+tile(L.length,L.length===1?'atividade':'atividades','tudo')+tile(new Set(L.map(l=>l.date)).size,'dias com atividade'),
+   chart('Tempo de tela',tl,l=>l.min,hm,A,B,{k:TODOS,tela:1,t:'Tempo de tela'}),box('Tempo de tela por pessoa',tl.length?bars(perP(tl),hm):''),
    box('Tempo por atividade',L.length?bars(S.types.map(t=>({n:t.name,ic:esc(t.icon),v:sum(L.filter(l=>l.type===t.id),l=>l.min),q:L.filter(l=>l.type===t.id).length})).filter(r=>r.q).sort((x,y)=>y.v-x.v),(v,r)=>`${hm(v)} · ${r.q}×`):''))}
  if(V.st==='filmes'){const M=K('filme'),ci=M.filter(l=>l.type==='cinema').length,best=new Map(),gen=new Map(),vis=seen().length;
   M.filter(l=>l.rate).sort((x,y)=>y.rate-x.rate).forEach(l=>{const k=norm(l.title);if(!best.has(k))best.set(k,{n:l.title,v:l.rate,max:5})});
   M.forEach(l=>(F(l.filmId)?.genres||[]).forEach(g=>gen.set(g,(gen.get(g)||0)+1)));
   return h+dash(tile(M.length,M.length===1?'filme assistido':'filmes assistidos','filme')+tile(hm(sum(M,l=>l.min)),'de tela com filmes','filme')+tile(dec(M.length/wk),'por semana, em média','filme')+(ci?tile(ci,'no cinema','filme/cinema'):tile(M.length,'em casa','filme')),
-   chart('Frequência',M,()=>1,un(['filme','filmes']),A,B),
+   chart('Frequência',M,()=>1,un(['filme','filmes']),A,B,{k:['filme'],t:'Filmes assistidos'}),
    M.length?box('Mais assistidos',conta(M,l=>l.title||'')):vis?box('Já assistidos',`<p class="mut">${pl(vis,'filme está marcado','filmes estão marcados')} como já assistido, sem data. Os painéis contam só os registros com data, feitos no botão +.</p>`):'',
    M.length?box('Tempo por pessoa',bars(perP(M),hm)):'',best.size?box('Mais bem avaliados',bars([...best.values()].slice(0,8),v=>'★ '+v)):'',
    gen.size?box('Gêneros',bars([...gen].map(([n,v])=>({n,v})).sort((x,y)=>y.v-x.v).slice(0,8),v=>v+'×')):'')}
  if(V.st==='jogos'){const M=K('jogo'),R=rot();
   return h+dash(tile(M.length,M.length===1?'partida':'partidas','jogo')+tile(hm(sum(M,l=>l.min)),'à mesa','jogo')+tile(new Set(M.map(l=>norm(l.title))).size,'jogos diferentes','jogo')+tile(R.filter(g=>!lastPlay(g)).length,'ainda não jogados'),
-   chart('Partidas',M,()=>1,un(['partida','partidas']),A,B),M.length?box('Mais jogados',conta(M,l=>l.title||'')):'',
+   chart('Partidas',M,()=>1,un(['partida','partidas']),A,B,{k:['jogo'],t:'Partidas'}),M.length?box('Mais jogados',conta(M,l=>l.title||'')):'',
    R.length?box('Há mais tempo sem jogar',R.slice(0,5).map(g=>`<button class="row" ${a('game',g.id)}><span class="g"><b>${esc(g.name)}</b><span class="mut sm">${lastPlay(g)?'última vez: '+fd(lastPlay(g)):'ainda não jogado'}</span></span></button>`).join(''),'','fl'):'',
    vitorias(M).length?box('Quem mais venceu',bars(vitorias(M),v=>pl(v,'vitória','vitórias'))):'',M.length?box('Partidas por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
  if(V.st==='video'){const M=K('video'),r=limRows(videoWeek());
   return h+dash(tile(hm(sum(M,l=>l.min)),'total da família','video')+tile(hm(sum(M,l=>l.min)/wk),'por semana, em média','video')+tile(M.length,M.length===1?'sessão':'sessões','video')+tile(M.length?hm(sum(M,l=>l.min)/M.length):'0 min','por sessão, em média','video'),
-   chart('Tempo de videogame',M,l=>l.min,hm,A,B),box('Limite desta semana',r.length?bars(r,limFmt,1):'<p class="mut">Nenhum limite definido.</p>',`<button class="link" ${a('limits')}>${r.length?'Ajustar':'Definir'}</button>`),M.length?box('Tempo por pessoa',bars(perP(M),hm)):'')}
+   chart('Tempo de videogame',M,l=>l.min,hm,A,B,{k:['video'],t:'Videogame'}),box('Limite desta semana',r.length?bars(r,limFmt,1):'<p class="mut">Nenhum limite definido.</p>',`<button class="link" ${a('limits')}>${r.length?'Ajustar':'Definir'}</button>`),M.length?box('Tempo por pessoa',bars(perP(M),hm)):'')}
  const M=L.filter(l=>['passeio','outro'].includes(kindOf(l)));
  return h+dash(tile(M.length,M.length===1?'passeio':'passeios','passeio,outro')+tile(hm(sum(M,l=>l.min)),'de passeio','passeio,outro')+tile(new Set(M.map(l=>norm(l.title||T(l.type).name))).size,'lugares diferentes','passeio,outro')+tile(dec(M.length/wk),'por semana, em média','passeio,outro'),
-  chart('Frequência',M,()=>1,v=>v+'×',A,B),M.length?box('Lugares e atividades',conta(M,l=>l.title||T(l.type).name)):'',M.length?box('Por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
+  chart('Frequência',M,()=>1,v=>v+'×',A,B,{k:['passeio','outro'],t:'Passeios e atividades'}),M.length?box('Lugares e atividades',conta(M,l=>l.title||T(l.type).name)):'',M.length?box('Por pessoa',bars(perP(M,()=>1),v=>v+'×')):'')}
 
 /* ---------- registrar ---------- */
 let D=null;
