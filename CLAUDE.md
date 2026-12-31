@@ -26,6 +26,7 @@ App da família para registrar e escolher filmes, jogos de tabuleiro, videogame 
 | `dup.js` | Aviso de filmes e jogos repetidos e unificação |
 | `busca.js` | Pesquisa de filmes em conversa e volta do Google e do IMDb |
 | `apagar.js` | Três confirmações para apagar todos os dados |
+| `versao.js` | Botão que busca e instala a versão nova |
 | `main.js` | Configurações e início do app |
 | `style.css`, `shell.html` | Visual e estrutura da página |
 | `sw.js`, `manifest.json` | Uso sem internet e instalação |

@@ -38,6 +38,7 @@ Atualizado em 31/12/2026. Versão atual: **1.6**, publicada no GitHub em 31/12/2
 - Pesquisar filme virou uma conversa: aceita nome, descrição ou link, e responde com capa, ano, duração e resumo. Procura na Wikipédia (português e inglês), no Wikidata e, com chave, no TMDB. Não usa inteligência artificial.
 - Google e IMDb não permitem que o app leia suas páginas: abrem fora. O filme escolhido lá volta por Compartilhar > Entretenimento (app instalado no Android) ou por "Colar link". Com a permissão da área de transferência já dada, o app lê o link sozinho ao voltar. Categoria e registro em andamento são retomados por até 3 horas.
 - Apagar todos os dados pede três confirmações: encaixar a peça, escolher 3 imagens entre 9 e desvirar a imagem.
+- Configurações: "Buscar nova versão" compara com a versão publicada e atualiza com um toque, sem mexer nos registros.
 - Testado no Chromium, em tela de celular (com toque) e de computador, com respostas simuladas dos sites: a Wikipédia recusou as consultas reais da nuvem (429).
 
 ## Falta

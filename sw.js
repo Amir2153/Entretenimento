@@ -7,6 +7,7 @@ self.addEventListener('fetch',e=>{
   // capas já baixadas abrem sem internet
   if(e.request.method==='GET'&&/^(upload|thumb)\.wikimedia\.org$|^image\.tmdb\.org$/.test(u.hostname)&&e.request.mode==='no-cors'){e.respondWith(caches.open('capas-1').then(c=>c.match(u.href,{ignoreVary:true})).then(r=>r||fetch(e.request)));return}
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
+  if(/\/sw\.js$/.test(u.pathname))return; // a busca de versão nova precisa vir sempre da internet
   if(/\/jogos\.json$/.test(u.pathname)){e.respondWith(caches.open(CACHE).then(async c=>{const m=await c.match('jogos.json');if(m)return m;const r=await fetch(e.request);if(r.ok)c.put('jogos.json',r.clone());return r}));return}
   const key=e.request.mode==='navigate'?'./':e.request;
   e.respondWith(fetch(e.request).then(r=>{if(r.ok){const c=r.clone();e.waitUntil(caches.open(CACHE).then(x=>x.put(key,c)))}return r})

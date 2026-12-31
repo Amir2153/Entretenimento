@@ -10,7 +10,7 @@ function sSet(){return{t:'Configurações',b:`<div class="list" style="margin-bo
  ${navr('sub','Limites de videogame',S.set.limPessoa||S.set.limFamilia||Object.values(S.set.limPor).some(Boolean)?'Definidos':'Sem limite','limits')}
  ${navr('sub','Pesquisa de filmes',S.set.tmdb?'TMDB':'Wikidata','tmdb')}
  ${navr('dups','Filmes e jogos repetidos',dupN()?pl(dupN(),'caso para resolver','casos para resolver'):'Nenhum','')}
- <button class="row" ${a('capas')}><span class="g"><b>Baixar as capas</b><span class="mut sm" id="capn">${capaTxt()}</span></span></button></div>
+ <button class="row" ${a('capas')}><span class="g"><b>Baixar as capas</b><span class="mut sm" id="capn">${capaTxt()}</span></span></button><div id="nv">${nvRow()}</div></div>
  <div class="f"><div class="lb">Dias de jogos na família</div><div class="chips">${DS.map((d,i)=>chip(S.set.diasJogo.includes(i),'gday',i,cap(d))).join('')}</div></div>
  <div class="f"><div class="lb">A semana começa</div><div class="chips">${chip(S.set.inicioSemana===0,'wst',0,'No domingo')}${chip(S.set.inicioSemana===1,'wst',1,'Na segunda')}</div></div>
  <div class="f"><div class="lb">Aparência</div><div class="chips">${[['auto','Igual ao celular'],['light','Clara'],['dark','Escura']].map(([k,t])=>chip(S.set.tema===k,'tema',k,t)).join('')}</div></div>
@@ -54,7 +54,7 @@ const steps={
  fmin:d=>{const f=F(fid);f.min=f.min?Math.max(0,f.min+d*5):d>0?90:0;save();redraw()},
  gmin:d=>{const g=G(gid);g.min=g.min?Math.max(0,g.min+d*5):d>0?30:0;save();redraw()},
  limP:d=>{S.set.limPessoa=lim30(S.set.limPessoa,d);save();redraw()},limF:d=>{S.set.limFamilia=lim30(S.set.limFamilia,d);save();redraw()}};
-const A={...syA,...pkA,...jgA,...dupA,...buA,...apA,
+const A={...syA,...pkA,...jgA,...dupA,...buA,...apA,versao,
  dtype:v=>{D.type=v;redraw()},editfam:()=>{famLog=true;open_(sPeople)},voltalog:()=>{famLog=false;D.people=D.people.filter(p=>p==='visit'||people().some(x=>x.id===p)||S.logs.some(l=>l.id===D.id));open_(sLog)},
  step:v=>{const i=v.lastIndexOf(':'),k=v.slice(0,i),d=+v.slice(i+1);if(k.startsWith('lim_')){const p=k.slice(4);S.set.limPor[p]=lim30(limOf(p),d);save();redraw()}else steps[k](d)},
  tab:go,close:()=>close_(),
@@ -98,7 +98,7 @@ const A={...syA,...pkA,...jgA,...dupA,...buA,...apA,
   close_(()=>{toast(n?`${pl(n,'filme importado','filmes importados')}${it.length-n?`, ${it.length-n} já estavam na lista`:''}.`:`Os ${it.length} filmes já estavam na lista. Completei as capas e os dados que faltavam.`,true);if(S.films.some(semDados)){V.films='lib';V.cat='';if(tab==='films')render()}})})},
  st:v=>{V.st=v;V.sel=null;V.hn=40;render()},per:v=>{V.per=v;if(v==='pers'&&!V.de){V.ate=today();V.de=addD(V.ate,-29)}V.off=0;V.sel=null;render()},off:v=>{V.off=Math.min(0,V.off+ +v);V.sel=null;render()},col:v=>{V.sel=+v;render();const c=CH[+v];if(c?.v){RG={...c,f:''};open_(sRegs)}},
  hty:v=>{V.hist=v;V.hn=40;render()},more:()=>{V.hn+=60;render()},hist:()=>{V.st='hist';go('stats')},
- settings:()=>{famLog=false;open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
+ settings:()=>{famLog=false;if(NV.st!=='nova')NV={st:'',v:''};open_(sSet);contaCapas().then(()=>{const e=$('#capn');if(e)e.textContent=capaTxt()})},sub:v=>open_(subs[v]),limits:()=>open_(sLimits),
  gday:v=>{v=+v;const d=S.set.diasJogo;S.set.diasJogo=d.includes(v)?d.filter(x=>x!==v):[...d,v];save();redraw()},wst:v=>{S.set.inicioSemana=+v;save();redraw()},tema:v=>{S.set.tema=v;save();render();redraw()},
  poff:v=>{const p=S.people.find(p=>p.id===v);if(!p.off&&people().length<2)return toast('Deixe pelo menos uma pessoa.');snap();if(p.off)delete p.off;else if(S.logs.some(l=>l.people.includes(v)))p.off=true;else S.people=S.people.filter(x=>x!==p);if(D&&famLog)D.people=D.people.filter(x=>x!==v);save();redraw()},padd:()=>{const np={id:uid(),name:'Nova pessoa'};S.people.push(np);if(D&&famLog)D.people.push(np.id);save();redraw();const i=[...document.querySelectorAll('[data-i=pn]')].pop();i.focus();i.select()},
  edcat:v=>{E={what:'cat',nw:!v,o:v?{...C(v)}:{id:uid(),name:'',icon:'⭐',kind:'fila'}};open_(sEdit)},
