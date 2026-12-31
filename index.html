@@ -240,6 +240,23 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
 .seg.pr{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.seg.pr button{padding:0 6px}
 .datas{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.datas label{font-weight:650;font-size:13px;min-width:0}.datas input{margin-top:4px;padding:8px 10px}
 
+/* 1.6 */
+.sp{margin-top:10px}
+.cm{display:grid;gap:14px}.cm>*{min-width:0}
+.cm .eu{justify-self:end;max-width:85%;background:var(--pri);color:var(--on-pri);border-radius:16px 16px 4px 16px;padding:10px 14px;margin:0;scroll-margin-top:6px}
+.cm .ap{display:grid;gap:10px;justify-items:start}.cm .ap>.sg,.cm .ap>.btns,.cm .ap>.btn.w{width:100%}
+#sb .cm .sg{grid-template-columns:1fr}.cm .why.sin{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.cm .lk{display:flex;gap:16px}#sb .cm .do button:first-child:last-child{background:var(--pri);color:var(--on-pri)}
+.cf{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}.cf .cl1:first-child,.cf .ce{grid-column:1/-1}
+.cg{display:grid;gap:2px;min-width:0}.ce{display:flex;gap:8px}.ce input{flex:1;min-width:0}
+.ib.env{width:48px;height:48px;background:var(--act);color:var(--on-act)}
+.chat #sf{padding-top:8px}
+.pz{display:block;width:100%;border-radius:14px;touch-action:none;user-select:none}#pzp{cursor:grab;touch-action:none}#pzp:active{cursor:grabbing}
+.ft{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:420px;margin:0 auto}.ft button{aspect-ratio:1;border-radius:14px;font-size:46px;line-height:1;text-align:center;border:4px solid transparent}.ft button.on{border-color:var(--act);box-shadow:inset 0 0 0 2px #fff}
+.gi{width:200px;height:200px;margin:0 auto 18px;border-radius:50%;overflow:hidden}.gi svg{width:100%;height:100%;display:block}
+input[type=range]{width:100%;height:44px;accent-color:var(--act)}
+.apok{min-height:24px;margin-top:10px;text-align:center;font-weight:650}
+
 /* computador */
 @media(min-width:960px){
  body{font-size:15.5px}
@@ -286,7 +303,7 @@ input[type=number]{color:var(--ink)}.f input[type=number]{width:100%;min-height:
 <div id="toast"></div>
 <noscript>Este app precisa de JavaScript.</noscript>
 <script>'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.5';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.6';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -389,7 +406,7 @@ async function jget(u,sig,h,again=true){
  if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()}
 const tm=(p,q='')=>{const k=S.set.tmdb.trim(),v4=k.length>40;return['https://api.themoviedb.org/3'+p+'?language=pt-BR'+q+(v4?'':'&api_key='+encodeURIComponent(k)),v4?{Authorization:'Bearer '+k}:undefined]};
 const ttOf=q=>(String(q).match(/\btt\d{6,10}\b/)||[])[0]||'';
-const tmFilm=m=>({src:'tm'+m.id,title:m.title,orig:m.original_title,year:+(m.release_date||'').slice(0,4)||0,min:0,genres:[],poster:m.poster_path||''});
+const tmFilm=m=>({src:'tm'+m.id,title:m.title,orig:m.original_title,year:+(m.release_date||'').slice(0,4)||0,min:0,genres:[],poster:m.poster_path||'',sin:m.overview||''});
 async function searchFilms(q,sig){
  const tt=ttOf(q);
  if(S.set.tmdb){const[u,h]=tt?tm('/find/'+tt,'&external_source=imdb_id'):tm('/search/movie','&include_adult=false&query='+encodeURIComponent(q));
@@ -418,7 +435,7 @@ function wdFilm(e,any){
  if(!any&&!vals(e,'P31').some(v=>FT.has(v.id)))return null;
  const title=wdName(e);if(!title)return null;
  const ds=vals(e,'P577').map(v=>v.time.slice(1,11)).sort(),y=ds.map(x=>+x.slice(0,4)).filter(Boolean),d=vals(e,'P2047')[0],L=e.labels;
- return{src:'wd'+e.id,title,orig:(L.en||L.mul)?.value||'',year:y.length?Math.min(...y):0,min:d?wdMin(d):0,genres:thQ(vals(e,'P136').map(v=>v.id),vals(e,'P31').map(v=>v.id)),en:e.sitelinks?.enwiki?.title||'',date:ds[0]||'',poster:'',imdb:vals(e,'P345')[0]||'',links:Object.keys(e.sitelinks||{}).length}}
+ return{src:'wd'+e.id,title,orig:(L.en||L.mul)?.value||'',year:y.length?Math.min(...y):0,min:d?wdMin(d):0,genres:thQ(vals(e,'P136').map(v=>v.id),vals(e,'P31').map(v=>v.id)),en:e.sitelinks?.enwiki?.title||'',pt:e.sitelinks?.ptwiki?.title||'',date:ds[0]||'',poster:'',imdb:vals(e,'P345')[0]||'',links:Object.keys(e.sitelinks||{}).length}}
 async function detail(f,sig){ // completa duração, gêneros e capa do filme escolhido
  if(f.src.startsWith('tm')){const[u,h]=tm('/movie/'+f.src.slice(2));const m=await jget(u,sig,h);
   return{...f,min:m.runtime||0,genres:(m.genres||[]).map(g=>g.name),poster:m.poster_path||f.poster,imdb:m.imdb_id||f.imdb||''}}
@@ -817,7 +834,7 @@ addEventListener('popstate',e=>{
  const t=e.state?.tab||'home';if(e.state?.sheet){history.back();return}if(t!==tab)show(t)});
 function drawSheet(fresh){const o=sheet(),b=$('#sb'),y=b?b.scrollTop:0;
  $('#sheet').innerHTML=`<header>${o.bk?`<button class="ib" ${a(o.bk===1?'settings':o.bk)} aria-label="Voltar" style="margin-left:-12px">${svg('back')}</button>`:''}<h2 style="flex:1" tabindex="-1">${o.t}</h2><button class="ib" ${a('close')} aria-label="Fechar">${svg('x')}</button></header><div id="sb">${o.b}</div><div id="sf">${o.f||''}</div>`;
- $('#sheet').classList.toggle('full',!!o.full);$('#ov').classList.add('on');document.body.style.overflow='hidden';
+ $('#sheet').classList.toggle('full',!!o.full);$('#sheet').classList.toggle('chat',!!o.chat);if(!o.chat)$('#ov').style.bottom='';$('#ov').classList.add('on');document.body.style.overflow='hidden';
  $('#sb').scrollTop=fresh?0:y;if(fresh){const i=$('#sb [autofocus]');(i||$('#sheet h2')).focus()}}
 const redraw=()=>sheet&&drawSheet(false);
 let tt;function toast(m,undo){const e=$('#toast');e.innerHTML=`<div role="status"><span>${esc(m)}</span>${undo?`<button ${a('undo')}>Desfazer</button>`:''}</div>`;e.classList.toggle('up',!!sheet||!S.ready);e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?7000:4000)}
@@ -990,8 +1007,8 @@ function saveLog(){const d=D,k=kindOf(d);
 /* ---------- pesquisa de filme ---------- */
 let Q=null,ctl=null,tq;
 function stopSearch(){clearTimeout(tq);ctl?.abort();ctl=null}
-function openFind(mode,q='',fid){Q={mode,q,fid,res:[],st:'',cat:catF().id};open_(sFind);if(q)runFind(0)}
-function sFind(){return{t:Q.mode==='log'?'Qual filme?':Q.mode==='data'?'Buscar dados do filme':Q.mode==='game'?'Adicionar jogo':'Pesquisar filme',b:`<div style="position:sticky;top:-4px;background:var(--bg);padding:4px 0 12px;z-index:2"><input type="search" id="fq" data-i="fq" autofocus aria-label="Pesquisar" placeholder="${Q.mode==='game'?'Nome do jogo':'Nome do filme ou link do IMDb'}" value="${esc(Q.q)}" enterkeyhint="search"></div>${Q.mode==='add'?`<div class="f"><div class="lb">Guardar em</div><div class="chips">${S.cats.map(c=>chip(Q.cat===c.id,'qcat',c.id,esc(c.icon+' '+c.name))).join('')}</div></div>`:''}${Q.mode==='game'?`<button class="link" style="margin-bottom:10px" ${a('manygames')}>Escrever vários nomes de uma vez</button>`:''}<div id="fr">${findRes()}</div>`}}
+function openFind(mode,q='',fid){Q={mode,q,fid,res:[],st:''};open_(sFind);if(q)runFind(0)}
+function sFind(){return{t:Q.mode==='log'?'Qual filme?':Q.mode==='data'?'Buscar dados do filme':'Adicionar jogo',b:`<div style="position:sticky;top:-4px;background:var(--bg);padding:4px 0 12px;z-index:2"><input type="search" id="fq" data-i="fq" autofocus aria-label="Pesquisar" placeholder="${Q.mode==='game'?'Nome do jogo':'Nome do filme ou link do IMDb'}" value="${esc(Q.q)}" enterkeyhint="search"></div>${Q.mode==='game'?`<button class="link" style="margin-bottom:10px" ${a('manygames')}>Escrever vários nomes de uma vez</button>`:''}<div id="fr">${findRes()}</div>`}}
 function findRes(){const q=norm(Q.q);let h='';
  if(Q.mode==='log'){const inQ=queue(),oth=S.films.filter(f=>C(f.cat).kind!=='fila').sort((x,y)=>x.title.localeCompare(y.title,'pt'));const L=(q?[...inQ,...oth].filter(f=>norm(f.title).includes(q)):inQ).slice(0,8);
   if(L.length)h+=`<h3 style="margin:4px 0 8px">${q?'Nos meus filmes':'Na fila'}</h3><div class="list" style="margin-bottom:18px">${L.map(f=>`<button class="row" ${a('usefilm',f.id)}>${poster(f)}<span class="g"><b>${esc(f.title)}</b><span class="mut sm">${filmMeta(f)}</span></span></button>`).join('')}</div>`}
@@ -1001,8 +1018,8 @@ function findRes(){const q=norm(Q.q);let h='';
   else if(Q.st==='ok'&&!Q.res.length)h+=empty('Nada encontrado com esse nome.');
   else if(Q.res.length)h+=`<div class="list">${Q.res.map((f,i)=>`<button class="row" ${a('pickres',i)}>${Q.mode==='game'?'<span class="em">🎲</span>':poster(f)}<span class="g"><b>${esc(f.title)}</b><span class="mut sm">${f.pmin||f.tmax?esc(jgMeta(f)):[f.year||'',f.min?hm(f.min):'',f.orig&&f.orig!==f.title?f.orig:''].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('')}</div>`;
   if(Q.mode!=='data'&&!ttOf(Q.q))h+=`<button class="btn w" style="margin-top:12px" ${a('manual')}>Usar "${esc(Q.q.trim())}" sem pesquisar</button>`;
-  const ext=(u,t)=>`<a class="btn w" style="margin-top:10px;color:inherit;text-decoration:none" target="_blank" rel="noopener" href="${u}">${t}</a>`;
-  if(!ttOf(Q.q))h+=Q.mode==='game'?ext(google(Q.q.trim()+' jogo de tabuleiro'),'Pesquisar no Google'):ext('https://www.imdb.com/find/?s=tt&q='+encodeURIComponent(Q.q.trim()),'Procurar no IMDb')}
+  if(Q.mode==='game')h+=ext(google(Q.q.trim()+' jogo de tabuleiro'),'Pesquisar no Google','btn w sp');
+  else{if(Q.mode==='log')h+=`<button class="btn w sp" ${a('chat')}>Pesquisar mais na internet</button>`;else if(!ttOf(Q.q))h+=`<div class="sp">${sites(Q.q.trim())}</div><p class="mut sm sp">${comoVolta}</p>${colarBt('btn w sp')}`}}
  return h}
 const drawFind=()=>{const e=$('#fr');if(e&&Q)e.innerHTML=findRes()};
 function runFind(ms=550){stopSearch();if(norm(Q.q).length<2){Q.st='';Q.res=[];return drawFind()}
@@ -1023,9 +1040,7 @@ async function pickRes(x){if(busy)return;
  busy=true;const my=Q;if(x.src){try{x=await detail(x,AbortSignal.timeout(20000))}catch(e){toast('Não consegui trazer todos os dados do filme.')}}if(my.mode!=='data'&&!S.films.some(f=>same(f,x)&&temCapa(f)))x=await acharCapa(x);busy=false;
  if(Q!==my||!sheet)return;
  if(my.mode==='data'){snap();const f=F(my.fid);Object.assign(f,{title:x.title,year:x.year,min:x.min||f.min,genres:x.genres,poster:x.poster||f.poster,src:x.src,imdb:x.imdb||f.imdb||''});S.logs.forEach(l=>{if(l.filmId===f.id)l.title=f.title});save();fid=f.id;open_(sFilm);return toast('Dados do filme atualizados.',true)}
- const ja=S.films.find(f=>same(f,x));if(my.mode==='log'){if(ja||temCapa(x))return useFilm(ja||x);NF={x,ok:useFilm};return open_(sCapa)}
- if(!ja&&!temCapa(x)){NF={x,ok:y=>{snap();const[f]=addFilm(y,my.cat);save();close_(()=>toast(`"${f.title}" adicionado em ${C(f.cat).name}.`,true))}};return open_(sCapa)}
- snap();const[f,nw]=addFilm(x,my.cat);if(!nw)f.cat=my.cat;save();Q.q='';Q.res=[];Q.st='';drawSheet(true);toast(nw?`"${f.title}" adicionado em ${C(f.cat).name}.`:`"${f.title}" já estava na lista; movi para ${C(f.cat).name}.`,true)}
+ const ja=S.films.find(f=>same(f,x));if(my.mode==='log'){if(ja||temCapa(x))return useFilm(ja||x);NF={x,ok:useFilm};return open_(sCapa)}}
 function useFilm(f){if(f.id){D.filmId=f.id;delete D.nf}else{D.filmId='';D.nf=f}D.title=f.title;if(f.min)D.min=f.min;stopSearch();open_(sLog)}
 
 let fid=null;
@@ -1352,6 +1367,137 @@ const dupA={
  dupfica:v=>{UN.fica=v;redraw()},dupfora:v=>{UN.fora=UN.fora.includes(v)?UN.fora.filter(x=>x!==v):[...UN.fora,v];redraw()},
  dupgo:()=>{const{k,fora,fica}=UN,L=UN.ids.filter(i=>!fora.includes(i)).map(i=>dGet(k,i)).filter(Boolean),x=L.find(x=>x.id===fica);if(!x||L.length<2)return redraw();snap();unificar(k,x,L.filter(y=>y!==x));dFim(`Unificado em "${dTit(x)}".`)}};
 
+/* ---------- pesquisa de filmes em conversa ----------
+   A pessoa escreve o nome ou a descrição; o app responde com os filmes achados na Wikipédia, no Wikidata ou no TMDB.
+   O Google e o IMDb só abrem fora do app. A escolha feita lá volta por "Compartilhar" (Android) ou pelo link copiado. */
+const BK='entretenimento.busca'; // o que estava em andamento ao sair para o site: vale por 3 horas, só neste aparelho
+const idaL=()=>{try{const o=JSON.parse(localStorage[BK]||'null');return o&&Date.now()-o.at<108e5?o:null}catch(e){return null}};
+const idaP=o=>{try{o?localStorage[BK]=JSON.stringify({...o,at:Date.now()}):localStorage.removeItem(BK)}catch(e){}};
+let B={mode:'add',cat:'',msgs:[]},bq='';
+function abreChat(mode='add',q=''){stopSearch();if(!C(B.cat))B.cat=catF().id;B.mode=mode;bq='';open_(sChat);if(q)perguntar(q);else{rolar();$('#cq')?.focus()}}
+const siteBt=(site,q,t)=>`<a class="btn" target="_blank" rel="noopener" ${a('fora',site)} href="${esc(site==='imdb'?'https://www.imdb.com/find/?s=tt&q='+encodeURIComponent(q):google(q+' filme'))}">${t}</a>`;
+const sites=q=>`<div class="btns">${siteBt('google',q,'Abrir no Google')}${siteBt('imdb',q,'Abrir no IMDb')}</div>`;
+const comoVolta='<b>Para trazer o filme de lá:</b> no celular, toque em Compartilhar e escolha Entretenimento. Ou copie o link do filme, volte aqui e toque em Colar link.';
+const colarBt=(c='btn')=>`<button class="${c}" ${a('colar')}>Colar link</button>`;
+function bFilme(f,i,j){const ja=S.films.find(x=>same(x,f)),log=B.mode==='log';
+ return`<article>${poster(f)}<div class="bd2"><h3 class="cl">${esc(f.title)}</h3><span class="mut sm">${[f.year||'',f.min?hm(f.min):'',f.orig&&f.orig!==f.title?f.orig:''].filter(Boolean).map(esc).join(' · ')}</span>${f.sin?`<span class="why sin">${esc(f.sin)}</span>`:''}<span class="lk">${ext(imdbUrl(f),'Ver no IMDb','link sm2')}${ext(trailer(f),'Ver trailer','link sm2')}</span>${ja&&!log?`<span class="sm"><b>✓ Em ${esc(C(ja.cat).name)}</b></span><div class="do two"><button ${a('film',ja.id)}>Abrir</button></div>`:`<div class="do two"><button ${a('bpega',i+':'+j)}>${B.busy===f?'Trazendo…':log?'Escolher':'Adicionar'}</button></div>`}</div></article>`}
+function bMsg(m,i){if(m.eu)return`<p class="eu">${esc(m.eu)}</p>`;
+ if(m.info)return`<div class="ap"><p>${m.info}</p></div>`;
+ if(m.st==='wait')return'<div class="ap"><p>Procurando na internet…</p></div>';
+ if(m.st==='err')return`<div class="ap"><p>${esc(m.err)}</p><button class="btn" ${a('bdenovo',i)}>Tentar de novo</button></div>`;
+ const L=m.res,n=m.n||4,ult=i===B.msgs.length-1;
+ return`<div class="ap"><p>${L.length?m.certo?'Este é o filme que você escolheu no site:':L.length===1?'Achei este:':'Achei estes:':m.opaco?'Esse link não diz qual é o filme. Escreva o nome dele aqui.':'Não achei nenhum filme assim. Tente outro nome, ou procure em um destes sites.'}</p>${L.length?`<div class="sg">${L.slice(0,n).map((f,j)=>bFilme(f,i,j)).join('')}</div>`:''}${L.length>n?`<button class="btn w" ${a('bmais',i)}>Mostrar mais ${L.length-n}</button>`:''}${ult&&!m.certo&&m.q?`${L.length?'<p class="mut sm">Não é nenhum destes?</p>':''}${sites(m.q)}<button class="link" ${a('bmanual',i)}>Cadastrar "${esc(m.q)}" com uma foto</button>`:''}</div>`}
+const bMsgs=()=>`<div class="ap"><p>Qual filme você procura? Escreva o nome ou conte como ele é, por exemplo "ogro verde e burro falante".</p>${B.msgs.length?'':`<p class="mut sm">Se preferir procurar em um site: ${comoVolta.replace('Para trazer','para trazer')}</p>${sites('')}`}</div>`+B.msgs.map(bMsg).join('');
+function sChat(){return{full:1,chat:1,t:B.mode==='log'?'Qual filme vocês viram?':'Pesquisar filme',b:`<div id="cm" class="cm" aria-live="polite">${bMsgs()}</div>`,
+ f:`<div class="cf">${B.mode==='log'?'':`<label class="cg"><span class="mut sm">Guardar em</span><select data-i="bcat">${S.cats.map(c=>`<option value="${esc(c.id)}" ${B.cat===c.id?'selected':''}>${esc(c.icon+' '+c.name)}</option>`).join('')}</select></label>`}${colarBt('btn cl1')}<div class="ce"><input type="search" id="cq" data-i="cq" aria-label="Nome, descrição ou link do filme" placeholder="Nome, descrição ou link" value="${esc(bq)}" enterkeyhint="send" autocomplete="off"><button class="ib env" ${a('benvia')} aria-label="Enviar">${svg('up')}</button></div></div>`}}
+const drawChat=()=>{const e=$('#cm');if(e&&sheet===sChat)e.innerHTML=bMsgs()};
+// a última pergunta fica no alto, com as respostas logo abaixo
+const rolar=()=>{const L=document.querySelectorAll('#cm .eu'),u=L[L.length-1];if(u)u.scrollIntoView({block:'start'});else if($('#sb'))$('#sb').scrollTop=0};
+
+/* o que veio de um site: link, texto compartilhado ou só um nome */
+const deco=s=>{for(let i=0;i<2;i++)try{const d=decodeURIComponent(s);if(d===s)break;s=d}catch(e){break}return s};
+const limpaT=s=>s.replace(/https?:\S+/g,' ').replace(/\s*[-–|]\s*(imdb|wikip[eé]dia.*|pesquisa google|google search|google|letterboxd|justwatch|adorocinema|rotten tomatoes|the movie database.*)\s*$/i,'').replace(/^check out\s+/i,'').replace(/\s+on (imdb|letterboxd).*$/i,'').replace(/[⭐★|].*$/,'').replace(/\((\d{4})\)/,'$1').replace(/["“”]/g,'').replace(/\s+/g,' ').replace(/[\s:–-]+$/,'').trim().slice(0,80);
+function lerLink(t){t=String(t||'').trim();const d=deco(t),q=limpaT(t);let m;
+ if(m=ttOf(d))return{tt:m,q};
+ if(m=d.match(/themoviedb\.org\/(?:[a-z-]{2,5}\/)?movie\/(\d+)/i))return{tm:m[1],q};
+ if(m=d.match(/\/\/([a-z-]{2,12})(?:\.m)?\.wikipedia\.org\/wiki\/([^?#\s]+)/i))return{wl:m[1].toLowerCase(),wt:m[2].replace(/_/g,' '),q:q||m[2].replace(/_/g,' ').replace(/ \([^)]*\)$/,'')};
+ if(m=t.match(/google\.[a-z.]+\/search\?\S*?\bq=([^&\s]+)/i))return{site:1,url:1,q:limpaT(deco(m[1].replace(/\+/g,' '))).replace(/\s+(filmes?|imdb|p[oô]ster|cartaz)\b/gi,'').trim()};
+ if(m=d.match(/(?:letterboxd\.com\/film|justwatch\.com\/\w+\/(?:filme|movie)|rottentomatoes\.com\/m)\/([\w-]+)/i))return{site:1,q:q||m[1].replace(/[-_]+/g,' ')};
+ return{q,url:/https?:\/\//.test(t)}}
+const FILLER=/^(?:(?:eu )?(?:quero|procur(?:a|e|ar|o)|pesquis(?:a|e|ar)|busc(?:a|ar|o)|busque|ach(?:a|e|ar)|adicion(?:a|e|ar)|coloc(?:a|ar)|coloque)\s+(?:(?:ver|assistir|adicionar|colocar|pesquisar)\s+)?)?(?:o |um |os |aquele )?filmes?\s+(?:chamado\s+|d[oae]s?\s+)?(?=\S)/i;
+/* pesquisa pelo nome e, na Wikipédia, também pela descrição */
+async function wikiQ(l,q,sig){const j=await jget(`https://${l}.wikipedia.org/w/api.php?format=json&origin=*&action=query&generator=search&gsrlimit=12&prop=pageprops&ppprop=wikibase_item&gsrsearch=`+encodeURIComponent(q+(l==='pt'?' filme':' film')),sig);
+ return Object.values(j.query?.pages||{}).sort((x,y)=>x.index-y.index).map(p=>p.pageprops?.wikibase_item).filter(Boolean)}
+async function buscaWeb(q0,sig){const q=q0.replace(FILLER,'').trim()||q0,ym=q.match(/^(.+?)\s+\(?((?:19|20)\d\d)\)?$/),nome=ym?ym[1]:q,yr=ym?+ym[2]:0;
+ const[a1,p,e]=await Promise.allSettled([searchFilms(nome,sig),wikiQ('pt',q,sig),wikiQ('en',q,sig)]);
+ if([a1,p,e].every(r=>r.status==='rejected'))throw a1.reason;
+ const ids=[];for(let i=0;i<12;i++)for(const l of[p.value,e.value])if(l?.[i]&&!ids.includes(l[i]))ids.push(l[i]);
+ let W=[];try{W=(await wdGet(ids,sig)).map(x=>wdFilm(x)).filter(Boolean)}catch(x){if(a1.status==='rejected')throw x}
+ const pos=new Map(ids.map((x,i)=>['wd'+x,i])),n=norm(nome),forte=f=>[norm(f.title),norm(f.orig)].some(t=>t===n||t===norm(q)||(n.length>2&&t.startsWith(n+' '))),L=[];
+ for(const f of[...(a1.value||[]),...W])if(!L.some(x=>x.src===f.src||(norm(x.title)===norm(f.title)&&x.year===f.year)))L.push(f);
+ const nota=(f,i)=>(forte(f)?0:pos.has(f.src)?100+pos.get(f.src):200+i)-(yr&&Math.abs(f.year-yr)<=1?300:0);
+ return L.map((f,i)=>[f,nota(f,i),i]).sort((x,y)=>x[1]-y[1]||x[2]-y[2]).map(x=>x[0]).slice(0,16)}
+async function porLink(k,sig){const wd=async h=>{const j=await jget(WD+'action=query&list=search&srlimit=3&srsearch='+encodeURIComponent('haswbstatement:'+h),sig);return(await wdGet((j.query?.search||[]).map(x=>x.title),sig)).map(e=>wdFilm(e,true)).filter(Boolean).slice(0,1)};
+ if(k.tt)return(await searchFilms(k.tt,sig)).slice(0,1).map(f=>({...f,imdb:f.imdb||k.tt}));
+ if(k.tm){if(!S.set.tmdb)return wd('P4947='+k.tm);const[u,h]=tm('/movie/'+k.tm);return[tmFilm(await jget(u,sig,h))]}
+ const j=await jget(`https://${k.wl}.wikipedia.org/w/api.php?format=json&origin=*&action=query&redirects=1&prop=pageprops&ppprop=wikibase_item&titles=`+encodeURIComponent(k.wt),sig);
+ return(await wdGet(Object.values(j.query?.pages||{}).map(p=>p.pageprops?.wikibase_item).filter(Boolean),sig)).map(e=>wdFilm(e)).filter(Boolean)}
+// resumo em português, para reconhecer o filme
+async function sinopses(L,sig){const n=L.filter(f=>!f.sin&&f.pt).slice(0,16);if(!n.length)return;try{const j=await jget('https://pt.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=extracts&exintro=1&explaintext=1&exsentences=2&exlimit=20&titles='+encodeURIComponent(n.map(f=>f.pt).join('|')),sig),m={};
+ for(const p of Object.values(j.query?.pages||{}))m[p.title]=p.extract;n.forEach(f=>{if(m[f.pt])f.sin=m[f.pt].replace(/\s+/g,' ').trim()})}catch(e){}}
+function perguntar(t){t=String(t).trim();if(!t)return;const k=lerLink(t),exato=k.tt||k.tm||k.wl;
+ B.msgs.push({eu:exato||k.url||k.site?'🔗 '+(k.q||'Link do filme'):t.slice(0,200)});B.msgs.push({k,q:k.q,st:'wait'});if(B.msgs.length>24)B.msgs.splice(0,2);bq='';const i=$('#cq');if(i)i.value='';
+ responder(B.msgs[B.msgs.length-1]);rolar()}
+async function responder(m){const k=m.k,sig=AbortSignal.timeout(30000);m.st='wait';drawChat();
+ if(!k.tt&&!k.tm&&!k.wl&&norm(k.q).length<2){m.res=[];m.opaco=k.url;m.st='ok';return drawChat()}
+ try{let R=[];if(k.tt||k.tm||k.wl){R=await porLink(k,sig);m.certo=R.length>0}
+  if(!R.length&&norm(k.q).length>1)R=await buscaWeb(k.q,sig);
+  m.res=R;m.st='ok';drawChat();const ult=()=>sheet===sChat&&m===B.msgs[B.msgs.length-1];if(ult())rolar();const y=$('#sb')?.scrollTop;await Promise.all([addPosters(R,sig),sinopses(R,sig)]);drawChat();if(ult()&&$('#sb').scrollTop===y)rolar()}
+ catch(e){if(m.st==='ok')return;m.st='err';m.err=!navigator.onLine?'Você está sem internet.':e.status===429?'Muitas pesquisas seguidas. Espere um minuto e tente de novo.':e.status===401?'A chave do TMDB não foi aceita. Confira em Configurações.':'A pesquisa não respondeu.';drawChat()}}
+async function pegar(f){if(B.busy)return;B.busy=f;drawChat();const mode=B.mode,cat=B.cat;let x=f;
+ try{if(x.src)try{x=await detail(x,AbortSignal.timeout(20000))}catch(e){toast('Não consegui trazer todos os dados do filme.')}
+  if(!S.films.some(y=>same(y,x)&&temCapa(y)))x=await acharCapa(x)}finally{B.busy=null}
+ if(sheet!==sChat)return;const ja=S.films.find(y=>same(y,x));
+ if(mode==='log'&&D){idaP();if(ja||temCapa(x))return useFilm(ja||x);NF={x,ok:useFilm};return open_(sCapa)}
+ const por=y=>{snap();const[g]=addFilm(y,cat);save();idaP();capaSoon();toast(`"${g.title}" adicionado em ${C(g.cat).name}.`,true)};
+ if(!ja&&!temCapa(x)){NF={x,ok:y=>{open_(sChat);por(y);drawChat()}};return open_(sCapa)}
+ por(x);drawChat()}
+/* volta do site: compartilhado ou copiado */
+function trazer(t){const p=idaL();idaP();if(p?.mode==='data'&&F(p.fid)){const k=lerLink(t);return openFind('data',k.tt||k.q||F(p.fid).title,p.fid)}
+ if(p?.mode==='log'&&(D||p.D)){D??=p.D;B.mode='log'}else if(p)B.mode='add';else if(sheet!==sChat)B.mode='add';
+ if(p?.cat&&C(p.cat))B.cat=p.cat;abreChat(B.mode,t)}
+let clipU='';
+async function colar(auto){let t='';try{if(auto&&(await navigator.permissions.query({name:'clipboard-read'})).state!=='granted')return;t=(await navigator.clipboard.readText()).trim()}
+ catch(e){if(!auto){toast('O navegador não deixou ler o link copiado. Segure o dedo no campo e escolha Colar.');$('#cq')?.focus()}return}
+ const k=lerLink(t);if(auto){if(t===clipU||!(k.tt||k.tm||k.wl)||!idaL())return}else if(!t||t.length>600)return toast('Copie primeiro o link do filme no site.');
+ clipU=t;trazer(t)}
+// voltou do site com o link copiado: se o navegador já tem permissão, o app lê sozinho
+let volT=0;const voltou=()=>{if(document.hidden||!idaL()||![sChat,sFind].includes(sheet))return;clearTimeout(volT);volT=setTimeout(()=>colar(true),350)};
+addEventListener('focus',voltou);document.addEventListener('visibilitychange',voltou);
+// teclado do celular aberto: a conversa encolhe para o campo não ficar escondido
+window.visualViewport?.addEventListener('resize',()=>{const v=visualViewport,h=innerHeight-v.height;$('#ov').style.bottom=sheet===sChat&&v.scale===1&&h>120?h+'px':''});
+const buA={
+ chat:()=>abreChat(D&&sheet===sFind&&Q?.mode==='log'?'log':'add',Q?.q?.trim()||''),benvia:()=>perguntar(bq),bdenovo:v=>responder(B.msgs[+v]),bmais:v=>{B.msgs[+v].n=99;drawChat()},
+ bpega:v=>{const[i,j]=v.split(':');pegar(B.msgs[+i].res[+j])},bmanual:v=>{const m=B.msgs[+v];pegar({title:m.q,genres:[],imdb:m.k.tt||''})},colar:()=>colar(),
+ // sai para o site (o link abre sozinho): guarda onde a pessoa estava
+ fora:()=>{const d=sheet===sFind&&Q?.mode==='data',log=d?false:sheet===sFind?Q?.mode==='log':B.mode==='log';idaP({mode:d?'data':log?'log':'add',cat:B.cat,fid:d?Q.fid:'',D:log?D:null});
+  if(sheet===sChat&&!B.msgs[B.msgs.length-1]?.info){B.msgs.push({info:comoVolta});setTimeout(()=>{drawChat();$('#sb').scrollTop=1e6},300)}}};
+
+/* ---------- apagar tudo: três confirmações, para ninguém apagar sem querer ---------- */
+let AP=null; // n = passo; ok = passo resolvido
+const alea=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),mistura=L=>pickN(L,L.length);
+const CENA=`<rect width="320" height="200" fill="#9fd3ee"/><circle cx="262" cy="42" r="22" fill="#ffd35c"/><g fill="#fff"><ellipse cx="70" cy="40" rx="30" ry="11"/><ellipse cx="92" cy="33" rx="22" ry="12"/><ellipse cx="184" cy="58" rx="24" ry="8"/></g><path d="M0 128 60 74l46 40 52-58 68 66 40-30 54 42v66H0z" fill="#6d8fb3"/><path d="M158 56l-17 19 12-3 7 8 8-7 9 3z" fill="#fff"/><path d="M0 138q80-28 160-4t160-10v76H0z" fill="#5da35a"/><path d="M0 168q90-20 180-2t140-6v40H0z" fill="#3f8650"/><g><path d="M202 128h52v36h-52z" fill="#f3e3c3"/><path d="M194 130l34-26 34 26z" fill="#b8452f"/><path d="M221 144h14v20h-14z" fill="#7a4a2a"/><path d="M207 136h10v10h-10zM239 136h10v10h-10z" fill="#4c86b5"/></g><g fill="#7a4a2a"><path d="M52 136h7v24h-7zM96 142h6v20h-6z"/></g><g fill="#2f6e43"><circle cx="55" cy="122" r="19"/><circle cx="99" cy="131" r="14"/></g><path d="M224 164q-8 18-46 36h30q28-18 30-36z" fill="#dcc493"/>`;
+const PECA='M0 0h18c-5-13 21-13 16 0h18v18c13-5 13 21 0 16v18H0V34c13 5 13-21 0-16z'; // 52 x 52, com encaixes
+const GRUPOS=[['animais','🐶 🐱 🐘 🦁 🐢 🐧 🦊 🐮'],['comidas','🍕 🍎 🍌 🍰 🧀 🍇 🥕 🍓'],['meios de transporte','🚗 🚲 ✈️ 🚂 ⛵ 🚁 🚌 🛵'],['instrumentos musicais','🎸 🥁 🎺 🎻 🎹 🪗'],['bolas e esportes','⚽ 🏀 🎾 🏐 🏈 🎳']].map(([n,e])=>[n,e.split(' ')]);
+const FUNDO=['#cfe6f5','#fbe0c8','#d6efd8','#f6d7e2','#e3dbf7','#fdf0bf','#d2efec','#e6e2da','#f9d5cf'];
+function novoAp(n){AP={n,ok:false};
+ if(n===1){const hx=alea(130,250),hy=alea(24,130);Object.assign(AP,{hx,hy,x:alea(14,50),y:alea(24,130)})}
+ if(n===2){const[g,...o]=mistura(GRUPOS);AP.g=g[0];AP.sel=[];AP.L=mistura([...pickN(g[1],3).map(e=>[e,1]),...pickN(o.flatMap(x=>x[1]),6).map(e=>[e,0])]);AP.c=mistura(FUNDO)}
+ if(n===3)AP.ang=alea(80,280)}
+const sWipe=()=>({bk:1,t:'Apagar todos os dados?',b:`<p>Isso apaga ${pl(S.logs.length,'registro','registros')}, ${pl(S.films.length,'filme','filmes')} e ${pl(S.games.length,'jogo','jogos')} deste aparelho.${LK?' Ele deixa de sincronizar, e os outros aparelhos continuam com tudo.':''} Faça um backup antes, se ainda não fez.</p><p class="mut" style="margin-top:12px">Para apagar, são três confirmações seguidas.</p>`,f:`<div class="btns"><button class="btn" ${a('backup')}>Fazer backup</button><button class="btn d" ${a('apvai')}>Continuar</button></div>`});
+function sApaga(){const p=AP,cab=`<p class="mut sm" style="margin-bottom:6px">Confirmação ${p.n} de 3</p>`;let b='',t='';
+ if(p.n===1){t='Monte a imagem';b=`<p style="margin-bottom:14px">Arraste a peça até o espaço vazio.</p><svg id="pz" class="pz" viewBox="0 0 320 200"><defs><clipPath id="pzc"><path d="${PECA}" transform="translate(${p.hx} ${p.hy})"/></clipPath></defs>${CENA}<path d="${PECA}" transform="translate(${p.hx} ${p.hy})" fill="#0b1420b8" stroke="#fff" stroke-width="1.5"/><g id="pzp" tabindex="0" role="button" aria-label="Peça. Arraste ou use as setas do teclado" transform="translate(${p.x-p.hx} ${p.y-p.hy})"><g clip-path="url(#pzc)">${CENA}</g><path d="${PECA}" transform="translate(${p.hx} ${p.hy})" fill="transparent" stroke="${p.ok?'#ffd35c':'#fff'}" stroke-width="2.5"/></g></svg>`}
+ if(p.n===2){t='Escolha as imagens';b=`<p style="margin-bottom:14px">Toque nas 3 imagens de <b>${p.g}</b>.</p><div class="ft">${p.L.map(([e],i)=>`<button class="${p.sel.includes(i)?'on':''}" style="background:${p.c[i]}" aria-pressed="${p.sel.includes(i)}" aria-label="Imagem ${i+1}: ${e}" ${a('apfoto',i)}>${e}</button>`).join('')}</div>`}
+ if(p.n===3){t='Desvire a imagem';b=`<p style="margin-bottom:14px">Arraste o botão até a imagem ficar em pé.</p><div class="gi"><svg id="gi" viewBox="60 0 200 200" style="transform:rotate(${p.ang}deg)" aria-hidden="true">${CENA}</svg></div><input type="range" min="0" max="360" value="${p.ang}" data-i="apang" aria-label="Girar a imagem">`}
+ return{bk:'wipe',t,b:cab+b+`<p id="apok" class="apok" role="status">${p.ok&&p.n!==2?'✓ Certo':''}</p>`,f:`<div class="btns"><button class="btn" ${a('close')}>Cancelar</button><button class="btn d" id="apb" ${a('apvai')} ${p.ok?'':'disabled'}>${p.n===3?'Apagar tudo':'Continuar'}</button></div>`}}
+const apOk=v=>{AP.ok=v;$('#apb').disabled=!v;if(AP.n!==2)$('#apok').textContent=v?'✓ Certo':''};
+// peça do quebra-cabeça: arrastar com o dedo ou o mouse, ou mover pelas setas
+let pg=null;
+function moverPeca(x,y,solta){const p=AP;p.x=Math.max(0,Math.min(268,x));p.y=Math.max(0,Math.min(148,y));const perto=Math.hypot(p.x-p.hx,p.y-p.hy)<9;if(perto&&solta){p.x=p.hx;p.y=p.hy}
+ $('#pzp').setAttribute('transform',`translate(${p.x-p.hx} ${p.y-p.hy})`);$('#pzp').lastElementChild.setAttribute('stroke',perto&&solta?'#ffd35c':'#fff');apOk(perto&&solta)}
+document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('#pzp');if(!g||sheet!==sApaga)return;e.preventDefault();const k=320/$('#pz').getBoundingClientRect().width;pg={id:e.pointerId,k,x:AP.x-e.clientX*k,y:AP.y-e.clientY*k};g.setPointerCapture?.(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(pg&&e.pointerId===pg.id&&$('#pzp'))moverPeca(e.clientX*pg.k+pg.x,e.clientY*pg.k+pg.y,false)});
+for(const ev of['pointerup','pointercancel'])document.addEventListener(ev,e=>{if(!pg||e.pointerId!==pg.id)return;pg=null;if($('#pzp'))moverPeca(AP.x,AP.y,true)});
+document.addEventListener('keydown',e=>{const d={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]}[e.key];if(d&&e.target.id==='pzp'){e.preventDefault();moverPeca(AP.x+d[0],AP.y+d[1],true)}});
+const apA={
+ wipe:()=>{AP=null;open_(sWipe)},
+ apfoto:v=>{const p=AP,i=+v;p.sel=p.sel.includes(i)?p.sel.filter(x=>x!==i):p.sel.length<3?[...p.sel,i]:p.sel;p.ok=p.sel.length===3;redraw()},
+ apvai:()=>{if(!AP){novoAp(1);return open_(sApaga)}if(!AP.ok)return;
+  if(AP.n===2&&!AP.sel.every(i=>AP.L[i][1])){novoAp(2);redraw();return toast('Não eram essas. Tente de novo.')}
+  if(AP.n<3){novoAp(AP.n+1);return drawSheet(true)}
+  AP=null;snap();unlink();S=seed();save();close_(()=>{if(tab!=='home')go('home');else render();toast('Tudo apagado.',true)})}};
+const apAng=v=>{AP.ang=+v;$('#gi').style.transform=`rotate(${AP.ang}deg)`;apOk(AP.ang<=8||AP.ang>=352)};
+
 /* ---------- configurações ---------- */
 const kinds={fila:'Entra na fila',guardar:'Fica guardado',visto:'Já assistido'};
 const tkinds={filme:'Filme',jogo:'Jogo com rodízio',video:'Só tempo',passeio:'Passeio',outro:'Outro'};
@@ -1408,7 +1554,7 @@ const steps={
  fmin:d=>{const f=F(fid);f.min=f.min?Math.max(0,f.min+d*5):d>0?90:0;save();redraw()},
  gmin:d=>{const g=G(gid);g.min=g.min?Math.max(0,g.min+d*5):d>0?30:0;save();redraw()},
  limP:d=>{S.set.limPessoa=lim30(S.set.limPessoa,d);save();redraw()},limF:d=>{S.set.limFamilia=lim30(S.set.limFamilia,d);save();redraw()}};
-const A={...syA,...pkA,...jgA,...dupA,
+const A={...syA,...pkA,...jgA,...dupA,...buA,...apA,
  dtype:v=>{D.type=v;redraw()},editfam:()=>{famLog=true;open_(sPeople)},voltalog:()=>{famLog=false;D.people=D.people.filter(p=>p==='visit'||people().some(x=>x.id===p)||S.logs.some(l=>l.id===D.id));open_(sLog)},
  step:v=>{const i=v.lastIndexOf(':'),k=v.slice(0,i),d=+v.slice(i+1);if(k.startsWith('lim_')){const p=k.slice(4);S.set.limPor[p]=lim30(limOf(p),d);save();redraw()}else steps[k](d)},
  tab:go,close:()=>close_(),
@@ -1422,8 +1568,8 @@ const A={...syA,...pkA,...jgA,...dupA,
  dmin:v=>{D.min=+v;redraw()},dgame:v=>{D.gameId=v;const g=G(v);D.title=g.name;if(g.min)D.min=g.min;redraw()},dtitle:v=>{D.title=D.title===v?'':v;redraw()},
  dp:v=>{D.people=D.people.includes(v)?D.people.filter(x=>x!==v):[...D.people,v];redraw()},ddate:v=>{D.date=v;redraw()},drate:v=>{D.rate=D.rate===+v?0:+v;redraw()},
  savelog:saveLog,dellog:v=>{snap();S.logs=S.logs.filter(l=>l.id!==v);save();const v2=volta;volta=null;if(v2){open_(v2);toast('Registro excluído.',true)}else close_(()=>toast('Registro excluído.',true))},
- pickfilm:()=>openFind('log'),addfilm:()=>openFind('add'),
- usefilm:v=>useFilm(F(v)),pickres:v=>pickRes(Q.res[+v]),manual:()=>pickRes({title:Q.q.trim(),genres:[]}),refind:()=>runFind(0),qcat:v=>{Q.cat=v;redraw()},
+ pickfilm:()=>openFind('log'),addfilm:()=>abreChat('add'),
+ usefilm:v=>useFilm(F(v)),pickres:v=>pickRes(Q.res[+v]),manual:()=>pickRes({title:Q.q.trim(),genres:[]}),refind:()=>runFind(0),
  watched:v=>{const f=F(v);D=newLog(types().find(t=>t.kind==='filme'&&t.id!=='cinema')?.id||'casa',{filmId:f.id,title:f.title,min:f.min||0});open_(sLog)},
  film:v=>{fid=v;open_(sFilm)},fup:v=>{const f=F(v);move(f,'up');save();render()},mv:v=>{move(F(fid),v);save();redraw()},
  fsetcat:v=>{F(fid).cat=v;save();redraw()},
@@ -1472,11 +1618,10 @@ const A={...syA,...pkA,...jgA,...dupA,
  dorestore:()=>{const had=S.ready;if(had)snap();S=R.s;S.ready=true;loadErr=false;if(save())close_(()=>{render();toast('Backup restaurado.',had)})},
  csvout:v=>{const d=today();if(v==='logs')dl(`registros-${d}.csv`,toCSV([['data','tipo','título','duração (min)','quem','visitantes','nota','conta como tela'],...[...S.logs].sort((x,y)=>x.date<y.date?-1:1).map(l=>[l.date,T(l.type).name,l.title,l.min,l.people.map(pname).join(', '),l.people.includes('visit')?l.visit||1:0,l.rate||'',T(l.type).tela?'sim':'não'])]),'text/csv');
   if(v==='films')dl(`filmes-${d}.csv`,toCSV([['título','ano','duração','categoria','gêneros'],...[...S.films].sort(byPos).map(f=>[f.title,f.year||'',f.min||'',C(f.cat).name,f.genres.join(', ')])]),'text/csv');
-  if(v==='games')dl(`jogos-${d}.csv`,toCSV([['nome','duração','partidas','última vez'],...S.games.map(g=>[g.name,g.min||'',S.logs.filter(l=>l.gameId===g.id).length,lastPlay(g)])]),'text/csv');toast('Lista baixada.')},
- wipe:()=>open_(()=>({bk:1,t:'Apagar todos os dados?',b:`<p>Isso apaga ${pl(S.logs.length,'registro','registros')}, ${pl(S.films.length,'filme','filmes')} e ${pl(S.games.length,'jogo','jogos')} deste aparelho.${LK?' Ele deixa de sincronizar, e os outros aparelhos continuam com tudo.':''} Faça um backup antes, se ainda não fez.</p>`,f:`<div class="btns"><button class="btn" ${a('backup')}>Fazer backup</button><button class="btn d" ${a('dowipe')}>Apagar tudo</button></div>`})),
- dowipe:()=>{snap();unlink();S=seed();save();close_(()=>{if(tab!=='home')go('home');else render();toast('Tudo apagado.',true)})}
+  if(v==='games')dl(`jogos-${d}.csv`,toCSV([['nome','duração','partidas','última vez'],...S.games.map(g=>[g.name,g.min||'',S.logs.filter(l=>l.gameId===g.id).length,lastPlay(g)])]),'text/csv');toast('Lista baixada.')}
 };
 const IN={
+ cq:v=>bq=v,bcat:v=>B.cat=v,apang:v=>apAng(v),
  wn:v=>W.names=v,lq:v=>{V.q=v;$('#lib').innerHTML=libList()},dtitle:v=>D.title=v,ddate:v=>{if(v){D.date=v>today()?today():v;redraw()}},
  fq:v=>{Q.q=v;runFind()},gname:v=>{const g=G(gid);if(v.trim()){g.name=v.trim();delete g.np;S.logs.forEach(l=>{if(l.gameId===g.id)l.title=g.name});save()}},gtxt:v=>gtxt=v,
  pn:(v,e)=>{if(v.trim()){S.people.find(p=>p.id===e.dataset.id).name=v.trim();save()}},en:v=>E.o.name=v,tmdb:v=>S.set.tmdb=v,dbu:v=>ne=v,vq:v=>{vq=v;$('#vr').innerHTML=resVers()},pt:(v,e)=>{const r=D.res?.find(r=>r.p===e.dataset.k);if(!r)return;r.n=v===''?null:Math.round(+v)||0;const L=lugares(D);$('.podio').outerHTML=podio(L,1);document.querySelectorAll('.pts label>span').forEach((s,i)=>s.textContent=L[i].l+'º')},gf:(v,e)=>{const g=G(gid),k=e.dataset.k;v=v.trim();if(k==='name'){if(!v)return;IN.gname(v)}else if(k==='ver'){if(v)g.ver=v;else delete g.ver}else{const n=Math.round(+v)||0;if(n>0)g[k]=n;else delete g[k]}save()},lfq:v=>{LF.q=v;LF.n=40;drawL()},lf:(v,e)=>{LF[e.dataset.k]=v;LF.n=40;e.classList.toggle('on',!!v&&v!=='nome');drawL()},mn:(v,e)=>poeMin(e.dataset.k,Math.max(0,Math.min(6000,Math.round(+v)||0)))};
@@ -1485,16 +1630,16 @@ const poeP=k=>v=>{if(!v||v<'2000')return;V[k]=v>today()?today():v;V.sel=null;$('
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)A[b.dataset.a]?.(b.dataset.v??'');return}if(e.target.id==='ov')close_()});
 document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&!DEP.test(k))IN[k](e.target.value,e.target)});
 document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(DEP.test(k||''))IN[k](e.target.value,e.target)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}if(e.key==='Enter'&&!e.isComposing&&e.target.dataset?.i==='cq')perguntar(bq)});
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});
 const shared=new URLSearchParams(location.search),hash0=location.hash;LK=lsGet(LKEY,null);{const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}
 history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',reconnect);
 addEventListener('hashchange',()=>{const h=location.hash;if(!/familia=/.test(h))return;history.replaceState(history.state||{tab},'',location.pathname);openLink(h)});
-// "Compartilhar" do Android: link do IMDb vira pesquisa de filme, link do Compara Jogos vira jogo
-{const t=['title','text','url'].map(k=>shared.get(k)||'').join(' ').trim(),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);
+// "Compartilhar" do Android: link ou texto de um site traz o filme escolhido lá, link do Compara Jogos vira jogo
+{const t=['title','text','url'].map(k=>(shared.get(k)||'').trim()).filter((x,i,L)=>x&&!L.some((y,j)=>j!==i&&(y.includes(x)&&(y!==x||j<i)))).join(' '),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);
  if(abriu);else if(S.ready&&g)openFind('game',g[1].replace(/-/g,' '));
- else if(S.ready&&t)openFind('add',ttOf(t)||t.replace(/https?:\S+/g,'').trim().slice(0,80))}
+ else if(S.ready&&t)trazer(t)}
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>

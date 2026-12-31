@@ -34,7 +34,7 @@ addEventListener('popstate',e=>{
  const t=e.state?.tab||'home';if(e.state?.sheet){history.back();return}if(t!==tab)show(t)});
 function drawSheet(fresh){const o=sheet(),b=$('#sb'),y=b?b.scrollTop:0;
  $('#sheet').innerHTML=`<header>${o.bk?`<button class="ib" ${a(o.bk===1?'settings':o.bk)} aria-label="Voltar" style="margin-left:-12px">${svg('back')}</button>`:''}<h2 style="flex:1" tabindex="-1">${o.t}</h2><button class="ib" ${a('close')} aria-label="Fechar">${svg('x')}</button></header><div id="sb">${o.b}</div><div id="sf">${o.f||''}</div>`;
- $('#sheet').classList.toggle('full',!!o.full);$('#ov').classList.add('on');document.body.style.overflow='hidden';
+ $('#sheet').classList.toggle('full',!!o.full);$('#sheet').classList.toggle('chat',!!o.chat);if(!o.chat)$('#ov').style.bottom='';$('#ov').classList.add('on');document.body.style.overflow='hidden';
  $('#sb').scrollTop=fresh?0:y;if(fresh){const i=$('#sb [autofocus]');(i||$('#sheet h2')).focus()}}
 const redraw=()=>sheet&&drawSheet(false);
 let tt;function toast(m,undo){const e=$('#toast');e.innerHTML=`<div role="status"><span>${esc(m)}</span>${undo?`<button ${a('undo')}>Desfazer</button>`:''}</div>`;e.classList.toggle('up',!!sheet||!S.ready);e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),undo?7000:4000)}
@@ -207,8 +207,8 @@ function saveLog(){const d=D,k=kindOf(d);
 /* ---------- pesquisa de filme ---------- */
 let Q=null,ctl=null,tq;
 function stopSearch(){clearTimeout(tq);ctl?.abort();ctl=null}
-function openFind(mode,q='',fid){Q={mode,q,fid,res:[],st:'',cat:catF().id};open_(sFind);if(q)runFind(0)}
-function sFind(){return{t:Q.mode==='log'?'Qual filme?':Q.mode==='data'?'Buscar dados do filme':Q.mode==='game'?'Adicionar jogo':'Pesquisar filme',b:`<div style="position:sticky;top:-4px;background:var(--bg);padding:4px 0 12px;z-index:2"><input type="search" id="fq" data-i="fq" autofocus aria-label="Pesquisar" placeholder="${Q.mode==='game'?'Nome do jogo':'Nome do filme ou link do IMDb'}" value="${esc(Q.q)}" enterkeyhint="search"></div>${Q.mode==='add'?`<div class="f"><div class="lb">Guardar em</div><div class="chips">${S.cats.map(c=>chip(Q.cat===c.id,'qcat',c.id,esc(c.icon+' '+c.name))).join('')}</div></div>`:''}${Q.mode==='game'?`<button class="link" style="margin-bottom:10px" ${a('manygames')}>Escrever vários nomes de uma vez</button>`:''}<div id="fr">${findRes()}</div>`}}
+function openFind(mode,q='',fid){Q={mode,q,fid,res:[],st:''};open_(sFind);if(q)runFind(0)}
+function sFind(){return{t:Q.mode==='log'?'Qual filme?':Q.mode==='data'?'Buscar dados do filme':'Adicionar jogo',b:`<div style="position:sticky;top:-4px;background:var(--bg);padding:4px 0 12px;z-index:2"><input type="search" id="fq" data-i="fq" autofocus aria-label="Pesquisar" placeholder="${Q.mode==='game'?'Nome do jogo':'Nome do filme ou link do IMDb'}" value="${esc(Q.q)}" enterkeyhint="search"></div>${Q.mode==='game'?`<button class="link" style="margin-bottom:10px" ${a('manygames')}>Escrever vários nomes de uma vez</button>`:''}<div id="fr">${findRes()}</div>`}}
 function findRes(){const q=norm(Q.q);let h='';
  if(Q.mode==='log'){const inQ=queue(),oth=S.films.filter(f=>C(f.cat).kind!=='fila').sort((x,y)=>x.title.localeCompare(y.title,'pt'));const L=(q?[...inQ,...oth].filter(f=>norm(f.title).includes(q)):inQ).slice(0,8);
   if(L.length)h+=`<h3 style="margin:4px 0 8px">${q?'Nos meus filmes':'Na fila'}</h3><div class="list" style="margin-bottom:18px">${L.map(f=>`<button class="row" ${a('usefilm',f.id)}>${poster(f)}<span class="g"><b>${esc(f.title)}</b><span class="mut sm">${filmMeta(f)}</span></span></button>`).join('')}</div>`}
@@ -218,8 +218,8 @@ function findRes(){const q=norm(Q.q);let h='';
   else if(Q.st==='ok'&&!Q.res.length)h+=empty('Nada encontrado com esse nome.');
   else if(Q.res.length)h+=`<div class="list">${Q.res.map((f,i)=>`<button class="row" ${a('pickres',i)}>${Q.mode==='game'?'<span class="em">🎲</span>':poster(f)}<span class="g"><b>${esc(f.title)}</b><span class="mut sm">${f.pmin||f.tmax?esc(jgMeta(f)):[f.year||'',f.min?hm(f.min):'',f.orig&&f.orig!==f.title?f.orig:''].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('')}</div>`;
   if(Q.mode!=='data'&&!ttOf(Q.q))h+=`<button class="btn w" style="margin-top:12px" ${a('manual')}>Usar "${esc(Q.q.trim())}" sem pesquisar</button>`;
-  const ext=(u,t)=>`<a class="btn w" style="margin-top:10px;color:inherit;text-decoration:none" target="_blank" rel="noopener" href="${u}">${t}</a>`;
-  if(!ttOf(Q.q))h+=Q.mode==='game'?ext(google(Q.q.trim()+' jogo de tabuleiro'),'Pesquisar no Google'):ext('https://www.imdb.com/find/?s=tt&q='+encodeURIComponent(Q.q.trim()),'Procurar no IMDb')}
+  if(Q.mode==='game')h+=ext(google(Q.q.trim()+' jogo de tabuleiro'),'Pesquisar no Google','btn w sp');
+  else{if(Q.mode==='log')h+=`<button class="btn w sp" ${a('chat')}>Pesquisar mais na internet</button>`;else if(!ttOf(Q.q))h+=`<div class="sp">${sites(Q.q.trim())}</div><p class="mut sm sp">${comoVolta}</p>${colarBt('btn w sp')}`}}
  return h}
 const drawFind=()=>{const e=$('#fr');if(e&&Q)e.innerHTML=findRes()};
 function runFind(ms=550){stopSearch();if(norm(Q.q).length<2){Q.st='';Q.res=[];return drawFind()}
@@ -240,9 +240,7 @@ async function pickRes(x){if(busy)return;
  busy=true;const my=Q;if(x.src){try{x=await detail(x,AbortSignal.timeout(20000))}catch(e){toast('Não consegui trazer todos os dados do filme.')}}if(my.mode!=='data'&&!S.films.some(f=>same(f,x)&&temCapa(f)))x=await acharCapa(x);busy=false;
  if(Q!==my||!sheet)return;
  if(my.mode==='data'){snap();const f=F(my.fid);Object.assign(f,{title:x.title,year:x.year,min:x.min||f.min,genres:x.genres,poster:x.poster||f.poster,src:x.src,imdb:x.imdb||f.imdb||''});S.logs.forEach(l=>{if(l.filmId===f.id)l.title=f.title});save();fid=f.id;open_(sFilm);return toast('Dados do filme atualizados.',true)}
- const ja=S.films.find(f=>same(f,x));if(my.mode==='log'){if(ja||temCapa(x))return useFilm(ja||x);NF={x,ok:useFilm};return open_(sCapa)}
- if(!ja&&!temCapa(x)){NF={x,ok:y=>{snap();const[f]=addFilm(y,my.cat);save();close_(()=>toast(`"${f.title}" adicionado em ${C(f.cat).name}.`,true))}};return open_(sCapa)}
- snap();const[f,nw]=addFilm(x,my.cat);if(!nw)f.cat=my.cat;save();Q.q='';Q.res=[];Q.st='';drawSheet(true);toast(nw?`"${f.title}" adicionado em ${C(f.cat).name}.`:`"${f.title}" já estava na lista; movi para ${C(f.cat).name}.`,true)}
+ const ja=S.films.find(f=>same(f,x));if(my.mode==='log'){if(ja||temCapa(x))return useFilm(ja||x);NF={x,ok:useFilm};return open_(sCapa)}}
 function useFilm(f){if(f.id){D.filmId=f.id;delete D.nf}else{D.filmId='';D.nf=f}D.title=f.title;if(f.min)D.min=f.min;stopSearch();open_(sLog)}
 
 let fid=null;

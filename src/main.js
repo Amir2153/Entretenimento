@@ -54,7 +54,7 @@ const steps={
  fmin:d=>{const f=F(fid);f.min=f.min?Math.max(0,f.min+d*5):d>0?90:0;save();redraw()},
  gmin:d=>{const g=G(gid);g.min=g.min?Math.max(0,g.min+d*5):d>0?30:0;save();redraw()},
  limP:d=>{S.set.limPessoa=lim30(S.set.limPessoa,d);save();redraw()},limF:d=>{S.set.limFamilia=lim30(S.set.limFamilia,d);save();redraw()}};
-const A={...syA,...pkA,...jgA,...dupA,
+const A={...syA,...pkA,...jgA,...dupA,...buA,...apA,
  dtype:v=>{D.type=v;redraw()},editfam:()=>{famLog=true;open_(sPeople)},voltalog:()=>{famLog=false;D.people=D.people.filter(p=>p==='visit'||people().some(x=>x.id===p)||S.logs.some(l=>l.id===D.id));open_(sLog)},
  step:v=>{const i=v.lastIndexOf(':'),k=v.slice(0,i),d=+v.slice(i+1);if(k.startsWith('lim_')){const p=k.slice(4);S.set.limPor[p]=lim30(limOf(p),d);save();redraw()}else steps[k](d)},
  tab:go,close:()=>close_(),
@@ -68,8 +68,8 @@ const A={...syA,...pkA,...jgA,...dupA,
  dmin:v=>{D.min=+v;redraw()},dgame:v=>{D.gameId=v;const g=G(v);D.title=g.name;if(g.min)D.min=g.min;redraw()},dtitle:v=>{D.title=D.title===v?'':v;redraw()},
  dp:v=>{D.people=D.people.includes(v)?D.people.filter(x=>x!==v):[...D.people,v];redraw()},ddate:v=>{D.date=v;redraw()},drate:v=>{D.rate=D.rate===+v?0:+v;redraw()},
  savelog:saveLog,dellog:v=>{snap();S.logs=S.logs.filter(l=>l.id!==v);save();const v2=volta;volta=null;if(v2){open_(v2);toast('Registro excluído.',true)}else close_(()=>toast('Registro excluído.',true))},
- pickfilm:()=>openFind('log'),addfilm:()=>openFind('add'),
- usefilm:v=>useFilm(F(v)),pickres:v=>pickRes(Q.res[+v]),manual:()=>pickRes({title:Q.q.trim(),genres:[]}),refind:()=>runFind(0),qcat:v=>{Q.cat=v;redraw()},
+ pickfilm:()=>openFind('log'),addfilm:()=>abreChat('add'),
+ usefilm:v=>useFilm(F(v)),pickres:v=>pickRes(Q.res[+v]),manual:()=>pickRes({title:Q.q.trim(),genres:[]}),refind:()=>runFind(0),
  watched:v=>{const f=F(v);D=newLog(types().find(t=>t.kind==='filme'&&t.id!=='cinema')?.id||'casa',{filmId:f.id,title:f.title,min:f.min||0});open_(sLog)},
  film:v=>{fid=v;open_(sFilm)},fup:v=>{const f=F(v);move(f,'up');save();render()},mv:v=>{move(F(fid),v);save();redraw()},
  fsetcat:v=>{F(fid).cat=v;save();redraw()},
@@ -118,11 +118,10 @@ const A={...syA,...pkA,...jgA,...dupA,
  dorestore:()=>{const had=S.ready;if(had)snap();S=R.s;S.ready=true;loadErr=false;if(save())close_(()=>{render();toast('Backup restaurado.',had)})},
  csvout:v=>{const d=today();if(v==='logs')dl(`registros-${d}.csv`,toCSV([['data','tipo','título','duração (min)','quem','visitantes','nota','conta como tela'],...[...S.logs].sort((x,y)=>x.date<y.date?-1:1).map(l=>[l.date,T(l.type).name,l.title,l.min,l.people.map(pname).join(', '),l.people.includes('visit')?l.visit||1:0,l.rate||'',T(l.type).tela?'sim':'não'])]),'text/csv');
   if(v==='films')dl(`filmes-${d}.csv`,toCSV([['título','ano','duração','categoria','gêneros'],...[...S.films].sort(byPos).map(f=>[f.title,f.year||'',f.min||'',C(f.cat).name,f.genres.join(', ')])]),'text/csv');
-  if(v==='games')dl(`jogos-${d}.csv`,toCSV([['nome','duração','partidas','última vez'],...S.games.map(g=>[g.name,g.min||'',S.logs.filter(l=>l.gameId===g.id).length,lastPlay(g)])]),'text/csv');toast('Lista baixada.')},
- wipe:()=>open_(()=>({bk:1,t:'Apagar todos os dados?',b:`<p>Isso apaga ${pl(S.logs.length,'registro','registros')}, ${pl(S.films.length,'filme','filmes')} e ${pl(S.games.length,'jogo','jogos')} deste aparelho.${LK?' Ele deixa de sincronizar, e os outros aparelhos continuam com tudo.':''} Faça um backup antes, se ainda não fez.</p>`,f:`<div class="btns"><button class="btn" ${a('backup')}>Fazer backup</button><button class="btn d" ${a('dowipe')}>Apagar tudo</button></div>`})),
- dowipe:()=>{snap();unlink();S=seed();save();close_(()=>{if(tab!=='home')go('home');else render();toast('Tudo apagado.',true)})}
+  if(v==='games')dl(`jogos-${d}.csv`,toCSV([['nome','duração','partidas','última vez'],...S.games.map(g=>[g.name,g.min||'',S.logs.filter(l=>l.gameId===g.id).length,lastPlay(g)])]),'text/csv');toast('Lista baixada.')}
 };
 const IN={
+ cq:v=>bq=v,bcat:v=>B.cat=v,apang:v=>apAng(v),
  wn:v=>W.names=v,lq:v=>{V.q=v;$('#lib').innerHTML=libList()},dtitle:v=>D.title=v,ddate:v=>{if(v){D.date=v>today()?today():v;redraw()}},
  fq:v=>{Q.q=v;runFind()},gname:v=>{const g=G(gid);if(v.trim()){g.name=v.trim();delete g.np;S.logs.forEach(l=>{if(l.gameId===g.id)l.title=g.name});save()}},gtxt:v=>gtxt=v,
  pn:(v,e)=>{if(v.trim()){S.people.find(p=>p.id===e.dataset.id).name=v.trim();save()}},en:v=>E.o.name=v,tmdb:v=>S.set.tmdb=v,dbu:v=>ne=v,vq:v=>{vq=v;$('#vr').innerHTML=resVers()},pt:(v,e)=>{const r=D.res?.find(r=>r.p===e.dataset.k);if(!r)return;r.n=v===''?null:Math.round(+v)||0;const L=lugares(D);$('.podio').outerHTML=podio(L,1);document.querySelectorAll('.pts label>span').forEach((s,i)=>s.textContent=L[i].l+'º')},gf:(v,e)=>{const g=G(gid),k=e.dataset.k;v=v.trim();if(k==='name'){if(!v)return;IN.gname(v)}else if(k==='ver'){if(v)g.ver=v;else delete g.ver}else{const n=Math.round(+v)||0;if(n>0)g[k]=n;else delete g[k]}save()},lfq:v=>{LF.q=v;LF.n=40;drawL()},lf:(v,e)=>{LF[e.dataset.k]=v;LF.n=40;e.classList.toggle('on',!!v&&v!=='nome');drawL()},mn:(v,e)=>poeMin(e.dataset.k,Math.max(0,Math.min(6000,Math.round(+v)||0)))};
@@ -131,14 +130,14 @@ const poeP=k=>v=>{if(!v||v<'2000')return;V[k]=v>today()?today():v;V.sel=null;$('
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(!b.disabled)A[b.dataset.a]?.(b.dataset.v??'');return}if(e.target.id==='ov')close_()});
 document.addEventListener('input',e=>{const k=e.target.dataset?.i;if(k&&!DEP.test(k))IN[k](e.target.value,e.target)});
 document.addEventListener('change',e=>{const k=e.target.dataset?.i;if(DEP.test(k||''))IN[k](e.target.value,e.target)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)close_();if(e.key==='Enter'&&e.target.dataset?.i==='mn')e.target.blur();if(e.key==='Enter'&&e.target.dataset?.i==='fq'){runFind(0);e.target.blur()}if(e.key==='Enter'&&!e.isComposing&&e.target.dataset?.i==='cq')perguntar(bq)});
 addEventListener('storage',e=>{if(e.key===SKEY){const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}if(e.key===KEY){load();if(!sheet)render()}});
 let day=today();document.addEventListener('visibilitychange',()=>{if(document.hidden){flush(true);disconnect()}else connect();if(!document.hidden&&today()!==day){day=today();if(!sheet)render()}});
 const shared=new URLSearchParams(location.search),hash0=location.hash;LK=lsGet(LKEY,null);{const s=lsGet(SKEY,{});sh=s.sh||{};pend=s.pend||{}}
 history.replaceState({tab:'home'},'',location.pathname);load();if(LK)syncMark();render();const abriu=openLink(hash0);connect();capaSoon();setTimeout(()=>buscarCapas(),9000);addEventListener('online',reconnect);
 addEventListener('hashchange',()=>{const h=location.hash;if(!/familia=/.test(h))return;history.replaceState(history.state||{tab},'',location.pathname);openLink(h)});
-// "Compartilhar" do Android: link do IMDb vira pesquisa de filme, link do Compara Jogos vira jogo
-{const t=['title','text','url'].map(k=>shared.get(k)||'').join(' ').trim(),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);
+// "Compartilhar" do Android: link ou texto de um site traz o filme escolhido lá, link do Compara Jogos vira jogo
+{const t=['title','text','url'].map(k=>(shared.get(k)||'').trim()).filter((x,i,L)=>x&&!L.some((y,j)=>j!==i&&(y.includes(x)&&(y!==x||j<i)))).join(' '),g=t.match(/comparajogos\.com\.br\/item\/([\w-]+)/);
  if(abriu);else if(S.ready&&g)openFind('game',g[1].replace(/-/g,' '));
- else if(S.ready&&t)openFind('add',ttOf(t)||t.replace(/https?:\S+/g,'').trim().slice(0,80))}
+ else if(S.ready&&t)trazer(t)}
 if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});

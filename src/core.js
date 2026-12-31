@@ -1,5 +1,5 @@
 'use strict';
-const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.5';
+const KEY='entretenimento.v1', PREV='entretenimento.anterior', VER='1.6';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -102,7 +102,7 @@ async function jget(u,sig,h,again=true){
  if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()}
 const tm=(p,q='')=>{const k=S.set.tmdb.trim(),v4=k.length>40;return['https://api.themoviedb.org/3'+p+'?language=pt-BR'+q+(v4?'':'&api_key='+encodeURIComponent(k)),v4?{Authorization:'Bearer '+k}:undefined]};
 const ttOf=q=>(String(q).match(/\btt\d{6,10}\b/)||[])[0]||'';
-const tmFilm=m=>({src:'tm'+m.id,title:m.title,orig:m.original_title,year:+(m.release_date||'').slice(0,4)||0,min:0,genres:[],poster:m.poster_path||''});
+const tmFilm=m=>({src:'tm'+m.id,title:m.title,orig:m.original_title,year:+(m.release_date||'').slice(0,4)||0,min:0,genres:[],poster:m.poster_path||'',sin:m.overview||''});
 async function searchFilms(q,sig){
  const tt=ttOf(q);
  if(S.set.tmdb){const[u,h]=tt?tm('/find/'+tt,'&external_source=imdb_id'):tm('/search/movie','&include_adult=false&query='+encodeURIComponent(q));
@@ -131,7 +131,7 @@ function wdFilm(e,any){
  if(!any&&!vals(e,'P31').some(v=>FT.has(v.id)))return null;
  const title=wdName(e);if(!title)return null;
  const ds=vals(e,'P577').map(v=>v.time.slice(1,11)).sort(),y=ds.map(x=>+x.slice(0,4)).filter(Boolean),d=vals(e,'P2047')[0],L=e.labels;
- return{src:'wd'+e.id,title,orig:(L.en||L.mul)?.value||'',year:y.length?Math.min(...y):0,min:d?wdMin(d):0,genres:thQ(vals(e,'P136').map(v=>v.id),vals(e,'P31').map(v=>v.id)),en:e.sitelinks?.enwiki?.title||'',date:ds[0]||'',poster:'',imdb:vals(e,'P345')[0]||'',links:Object.keys(e.sitelinks||{}).length}}
+ return{src:'wd'+e.id,title,orig:(L.en||L.mul)?.value||'',year:y.length?Math.min(...y):0,min:d?wdMin(d):0,genres:thQ(vals(e,'P136').map(v=>v.id),vals(e,'P31').map(v=>v.id)),en:e.sitelinks?.enwiki?.title||'',pt:e.sitelinks?.ptwiki?.title||'',date:ds[0]||'',poster:'',imdb:vals(e,'P345')[0]||'',links:Object.keys(e.sitelinks||{}).length}}
 async function detail(f,sig){ // completa duração, gêneros e capa do filme escolhido
  if(f.src.startsWith('tm')){const[u,h]=tm('/movie/'+f.src.slice(2));const m=await jget(u,sig,h);
   return{...f,min:m.runtime||0,genres:(m.genres||[]).map(g=>g.name),poster:m.poster_path||f.poster,imdb:m.imdb_id||f.imdb||''}}

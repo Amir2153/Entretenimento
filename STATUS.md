@@ -1,6 +1,6 @@
 # Andamento do app Entretenimento
 
-Atualizado em 30/12/2026. Versão atual: **1.5**, publicada no GitHub em 30/12/2026. Próxima: **1.6**, só anotando.
+Atualizado em 31/12/2026. Versão atual: **1.6**, publicada no GitHub em 31/12/2026. Próxima: **1.7**, só anotando.
 
 ## Pronto
 
@@ -34,15 +34,22 @@ Atualizado em 30/12/2026. Versão atual: **1.5**, publicada no GitHub em 30/12/2
 - Painéis: período por Dia, Semana, Mês, Ano, Tudo e Personalizado.
 - Testado no Chromium, em tela de celular e de computador, com dois aparelhos simulados e banco falso local.
 
+**1.6**
+- Pesquisar filme virou uma conversa: aceita nome, descrição ou link, e responde com capa, ano, duração e resumo. Procura na Wikipédia (português e inglês), no Wikidata e, com chave, no TMDB. Não usa inteligência artificial.
+- Google e IMDb não permitem que o app leia suas páginas: abrem fora. O filme escolhido lá volta por Compartilhar > Entretenimento (app instalado no Android) ou por "Colar link". Com a permissão da área de transferência já dada, o app lê o link sozinho ao voltar. Categoria e registro em andamento são retomados por até 3 horas.
+- Apagar todos os dados pede três confirmações: encaixar a peça, escolher 3 imagens entre 9 e desvirar a imagem.
+- Testado no Chromium, em tela de celular (com toque) e de computador, com respostas simuladas dos sites: a Wikipédia recusou as consultas reais da nuvem (429).
+
 ## Falta
 
-**Pedidos para a 1.6**
+**Pedidos para a 1.7**
 Ficam em `mudanças.md`.
 
 **Testar**
 - App instalado em um Android real.
 - Sincronização com um banco Firebase real.
-- Busca de capas e informações ao vivo e pesquisa pelo TMDB com chave.
+- Compartilhar do IMDb e do Google para o app, e a conversa com o teclado do celular aberto.
+- Busca de capas, resumos e informações ao vivo e pesquisa pelo TMDB com chave.
 
 **Confirmar com o dono do app**
 - Os aparelhos da família mostram o mesmo código do grupo?
